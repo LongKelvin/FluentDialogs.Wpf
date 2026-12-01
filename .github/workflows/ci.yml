@@ -1,15 +1,15 @@
 # ──────────────────────────────────────────────────────────────
 # CI — Continuous Integration
-# Runs on every push/PR to develop and main.
+# Runs on every push and pull request to main.
 # Builds the library and demo, creates NuGet package as artifact.
 # ──────────────────────────────────────────────────────────────
 name: CI
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main]
   pull_request:
-    branches: [main, develop]
+    branches: [main]
 
 permissions:
   contents: read
