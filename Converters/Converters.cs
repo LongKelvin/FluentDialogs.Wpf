@@ -131,14 +131,14 @@ public sealed class ColorContrastConverter : IValueConverter
     {
         if (value is not Color color)
         {
-            return Colors.Black; // Default to black if no color provided
+            return Brushes.Black; // Default to black if no color provided
         }
 
         // Calculate relative luminance
         var luminance = (0.299 * color.R + 0.587 * color.G + 0.114 * color.B) / 255;
 
-        // Return white for dark colors, black for light colors
-        return new SolidColorBrush(luminance > 0.5 ? Colors.Black : Colors.White);
+        // Return white for dark colors, black for light colors (shared frozen brushes, no allocation)
+        return luminance > 0.5 ? Brushes.Black : Brushes.White;
     }
 
     /// <summary>

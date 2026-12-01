@@ -184,6 +184,11 @@
         <Setter Property="Padding" Value="4"/>
         <Setter Property="ItemContainerStyle" Value="{StaticResource FDListBoxItemStyle}"/>
         <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+        <!-- Virtualize long lists: containers are created only for visible items and recycled -->
+        <Setter Property="ScrollViewer.CanContentScroll" Value="True"/>
+        <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True"/>
+        <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling"/>
+        <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel"/>
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Template">
             <Setter.Value>
@@ -193,7 +198,9 @@
                             BorderThickness="{TemplateBinding BorderThickness}"
                             CornerRadius="{DynamicResource FDRadiusMd}"
                             SnapsToDevicePixels="True">
-                        <ScrollViewer Padding="{TemplateBinding Padding}" Focusable="False">
+                        <ScrollViewer Padding="{TemplateBinding Padding}"
+                                      Focusable="False"
+                                      CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}">
                             <ItemsPresenter/>
                         </ScrollViewer>
                     </Border>
@@ -336,9 +343,12 @@
                                                           Opacity="0.18"
                                                           Direction="270"/>
                                     </Border.Effect>
-                                    <ScrollViewer>
-                                        <StackPanel IsItemsHost="True"
-                                                    KeyboardNavigation.DirectionalNavigation="Contained"/>
+                                    <!-- Virtualized: long lists only create containers for visible items -->
+                                    <ScrollViewer CanContentScroll="True">
+                                        <VirtualizingStackPanel IsItemsHost="True"
+                                                                VirtualizingPanel.IsVirtualizing="True"
+                                                                VirtualizingPanel.VirtualizationMode="Recycling"
+                                                                KeyboardNavigation.DirectionalNavigation="Contained"/>
                                     </ScrollViewer>
                                 </Border>
                             </Border>

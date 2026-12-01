@@ -58,6 +58,16 @@ All notable changes to FluentDialogs.Wpf. The format follows [Keep a Changelog](
 - Several resource keys referenced by styles did not exist (`FDSizeIconPresenterDefault`, `FDSizeDetailPanelMinHeight`, `FDSpacingDialogExceptionPadding`, `FDTypeLineHeightRelaxed`, `FDColorShadow`).
 - The list and combo item styles were never applied.
 
+### Performance
+
+- Progress updates from background threads are coalesced: the window keeps at most one pending UI update and shows the newest values. 200,000 reports went from 1.26 s and 195 MB allocated to 6 ms and 0.3 MB.
+- Dropdowns virtualize their items. Opening a 20,000-item dropdown went from 2 s and 20,000 item containers to 0.14 s and 10. List selection also sets recycling virtualization explicitly.
+- Countdown lines (auto-close dialogs, toasts) animate a render transform at 30 fps instead of `ProgressBar.Value`. Five counting-down toasts went from about 150 layout passes in 2 s to none.
+- Theme updates swap whole dictionaries in place (one resource-change notification instead of one per key) and skip the update when derived colors haven't changed. This matters because Windows raises preference-change events often.
+- `IncludeLegacyCompatibility = false` now works: it drops the v1 key aliases from the theme. Before, the option had no effect.
+- `ColorContrastConverter` returns shared frozen brushes instead of allocating one per conversion.
+- Leak check: after 25 dialogs, 20 toasts and 10 progress windows, no window, view model or toast stays alive after GC.
+
 ### Changed (behavior)
 
 - Escape and the close button return the Cancel button's result. With only one button, they return that button's result, matching Win32 `MessageBox` (an OK-only dialog now returns `OK` instead of `Cancel`). Alt+F4 does the same.

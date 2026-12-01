@@ -17,6 +17,9 @@ public partial class MessageBoxWindow : Window
     private static readonly Duration OpenDuration = new(TimeSpan.FromMilliseconds(250));
     private static readonly Duration CloseDuration = new(TimeSpan.FromMilliseconds(120));
 
+    /// <summary>Frame rate for countdown lines: smooth enough for a thin bar, half the cost of 60 fps.</summary>
+    internal const int CountdownFrameRate = 30;
+
     private bool _closeAllowed;
     private bool _isClosing;
 
@@ -75,8 +78,10 @@ public partial class MessageBoxWindow : Window
 
             if (vm.HasTimeout && vm.TimeoutSeconds > 0)
             {
+                // Render-transform only (no layout per frame), and 30 fps is plenty for a 2px line.
                 var countdown = new DoubleAnimation(1, 0, vm.TimeoutDuration);
-                CountdownBar.BeginAnimation(System.Windows.Controls.Primitives.RangeBase.ValueProperty, countdown);
+                Timeline.SetDesiredFrameRate(countdown, CountdownFrameRate);
+                CountdownBar.RenderTransform.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, countdown);
             }
         }
 

@@ -269,6 +269,7 @@
 
                         <!-- Dropdown -->
                         <ComboBox x:Name="DropdownBox" DockPanel.Dock="Top"
+                                  MaxDropDownHeight="320"
                                   Margin="0,16,0,0"
                                   ItemsSource="{Binding DropdownItems}"
                                   SelectedItem="{Binding DropdownSelectedItem}"
@@ -444,12 +445,19 @@
                         CornerRadius="{DynamicResource FDRadiusButtonPanel}">
                     <Grid>
                         <!-- Countdown: drains from full to empty over the timeout -->
-                        <ProgressBar x:Name="CountdownBar"
-                                     VerticalAlignment="Top"
-                                     Margin="0,-1,0,0"
-                                     Value="1"
-                                     Style="{StaticResource FDCountdownBarStyle}"
-                                     Visibility="{Binding HasTimeout, Converter={StaticResource BoolToVisConverter}}"/>
+                        <!-- Scaled with a render transform (no layout per frame) -->
+                        <Border x:Name="CountdownBar"
+                                Height="{DynamicResource FDSizeCountdownHeight}"
+                                VerticalAlignment="Top"
+                                Margin="0,-1,0,0"
+                                Background="{DynamicResource FDBrushInteractiveDefault}"
+                                IsHitTestVisible="False"
+                                RenderTransformOrigin="0,0.5"
+                                Visibility="{Binding HasTimeout, Converter={StaticResource BoolToVisConverter}}">
+                            <Border.RenderTransform>
+                                <ScaleTransform ScaleX="1"/>
+                            </Border.RenderTransform>
+                        </Border>
 
                         <Grid Margin="{DynamicResource FDSpacingDialogButtonPanel}">
                             <Grid.ColumnDefinitions>
