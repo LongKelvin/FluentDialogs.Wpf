@@ -23,9 +23,9 @@ Controls only reference **Brush** tokens (`FDBrush*`). Brushes bind to **Semanti
 
 ## Setting Up Themes
 
-### 1. Merge Theme Resources
+### 1. Merge Theme Resources (optional)
 
-In `App.xaml`, merge the single entry point:
+The theme loads itself on first use. Merge it in `App.xaml` when your own windows use the `FDBrush*` resources:
 
 ```xml
 <Application.Resources>
@@ -45,16 +45,17 @@ In `App.xaml`, merge the single entry point:
 4. `_Typography.xaml` — Font families, sizes, weights
 5. `_Layout.xaml` — Spacing, radii, sizing, elevation
 6. `_Infrastructure.xaml` — Converters (BoolToVisibility, etc.)
-7. `Controls/*.xaml` — Button, dialog, progress, toast, input, icon styles
-8. `Legacy/v1-compat.xaml` — Backward compatibility with v1 keys
-9. `Presets/Light.xaml` — Default light preset (loaded last to override semantics)
+7. `Controls/*.xaml` — Button, dialog, progress, toast, input, icon and scrollbar styles
+8. `Legacy/v1-compat.xaml` — v1 key aliases (removed when `IncludeLegacyCompatibility = false`)
+
+The active preset (Light, Dark, System or custom) is added at runtime by `IFluentDialogThemeService`.
 
 ### 2. Register Services
 
 ```csharp
 services.AddFluentDialogs(options =>
 {
-    options.DefaultPreset = MessageBoxTheme.Light; // or .Dark
+    options.DefaultPreset = MessageBoxTheme.Light; // or Dark, or System
 });
 ```
 
@@ -159,9 +160,9 @@ The accent is re-derived when you switch presets. To follow the Windows accent i
 
 ---
 
-## Custom Title Bar Color
+## Custom Header Color
 
-Override the title bar color per dialog:
+Color the dialog header per dialog (`TitleBarColor`):
 
 ```csharp
 var options = new MessageBoxOptions
@@ -381,10 +382,14 @@ Create a complete custom preset by defining all `FDSem*` keys in a ResourceDicti
     <Color x:Key="FDSemLinkDefault">#E94560</Color>
     <Color x:Key="FDSemLinkHover">#D63850</Color>
 
-    <!-- Close Button -->
-    <Color x:Key="FDSemCloseHover">#E81123</Color>
-    <Color x:Key="FDSemClosePressed">#C50F1F</Color>
-    <Color x:Key="FDSemOnClose">#FFFFFF</Color>
+    <!-- Subtle buttons (close, copy, list hover) -->
+    <Color x:Key="FDSemCloseHover">#2E2E50</Color>
+    <Color x:Key="FDSemClosePressed">#26264A</Color>
+    <Color x:Key="FDSemOnClose">#EAEAEA</Color>
+
+    <!-- Optional (2.1): derived automatically when omitted -->
+    <Color x:Key="FDSemSurfaceFooter">#141428</Color>
+    <Color x:Key="FDSemFocusStroke">#EAEAEA</Color>
 </ResourceDictionary>
 ```
 
