@@ -1,0 +1,193 @@
+<UserControl x:Class="FluentDialogs.Demo.Views.ControlExample"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:FluentDialogs.Demo.ViewModels"
+             xmlns:gallery="clr-namespace:FluentDialogs.Demo.Gallery"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:ExampleViewModel, IsDesignTimeCreatable=False}"
+             Margin="0,0,0,16">
+
+    <!--
+        Mirrors WinUI Gallery's ControlExample:
+          header → example area (live preview · run button · output) → source code (C# | XAML).
+    -->
+
+    <Border Background="{DynamicResource FDBrushSurfacePrimary}"
+            BorderBrush="{DynamicResource FDBrushBorderDefault}"
+            BorderThickness="1"
+            CornerRadius="8">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <StackPanel Grid.Row="0" Margin="24,18,24,14">
+                <TextBlock Text="{Binding Title}" Style="{StaticResource SectionHeaderStyle}"/>
+                <TextBlock Text="{Binding Description}" Style="{StaticResource DescriptionStyle}"/>
+            </StackPanel>
+
+            <!-- Example area -->
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="240"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Live preview of exactly what the example shows -->
+                <Border Grid.Column="0"
+                        Background="{DynamicResource FDBrushSurfaceSecondary}"
+                        BorderBrush="{DynamicResource FDBrushBorderDefault}"
+                        BorderThickness="0,1,1,0"
+                        MinHeight="200"
+                        Padding="12">
+                    <Grid>
+                        <Viewbox StretchDirection="DownOnly" Stretch="Uniform" MaxHeight="460"
+                                 HorizontalAlignment="Center" VerticalAlignment="Center"
+                                 Visibility="{Binding HasPreview, Converter={StaticResource BoolToVisConverter}}">
+                            <Image Source="{Binding Preview}"
+                                   Width="{Binding PreviewWidth}"
+                                   Height="{Binding PreviewHeight}"
+                                   RenderOptions.BitmapScalingMode="HighQuality"
+                                   SnapsToDevicePixels="True"
+                                   AutomationProperties.Name="{Binding PreviewDescription}"/>
+                        </Viewbox>
+                        <TextBlock Text="Rendering preview…"
+                                   Style="{StaticResource DescriptionStyle}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Visibility="{Binding IsPreviewLoading, Converter={StaticResource BoolToVisConverter}}"/>
+                        <TextBlock Text="This example doesn't open a window."
+                                   Style="{StaticResource DescriptionStyle}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Visibility="{Binding HasNoPreview, Converter={StaticResource BoolToVisConverter}}"/>
+                    </Grid>
+                </Border>
+
+                <!-- Run + output -->
+                <Border Grid.Column="1"
+                        BorderBrush="{DynamicResource FDBrushBorderDefault}"
+                        BorderThickness="0,1,0,0"
+                        Padding="20">
+                    <StackPanel>
+                        <Button Content="{Binding ButtonText}"
+                                Command="{Binding RunCommand}"
+                                HorizontalAlignment="Stretch"
+                                Margin="0"
+                                Style="{StaticResource PrimaryButtonStyle}"/>
+
+                        <TextBlock Text="Output" Style="{StaticResource CaptionHeaderStyle}" Margin="0,20,0,6"/>
+                        <TextBlock Text="{Binding Output}"
+                                   FontFamily="{DynamicResource FDTypeFontFamilyMono}"
+                                   FontSize="12"
+                                   LineHeight="18"
+                                   TextWrapping="Wrap"
+                                   AutomationProperties.LiveSetting="Polite">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfaceSecondary}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasOutput}" Value="True">
+                                            <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Source code -->
+            <Grid Grid.Row="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0"
+                        BorderBrush="{DynamicResource FDBrushBorderDefault}"
+                        BorderThickness="0,1,0,0"
+                        Padding="20,10">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <TextBlock Grid.Column="0" Text="Source code" Style="{StaticResource CaptionHeaderStyle}"
+                                   VerticalAlignment="Center" Margin="0,0,16,0"/>
+
+                        <!-- C# | XAML (radio buttons group by their parent panel, so each card is independent) -->
+                        <Border Grid.Column="1" Style="{StaticResource SegmentHostStyle}" HorizontalAlignment="Left" Width="160">
+                            <UniformGrid Rows="1">
+                                <RadioButton Content="C#" Style="{StaticResource SegmentStyle}"
+                                             IsChecked="{Binding IsCSharpSelected}"
+                                             AutomationProperties.Name="Show C# code"/>
+                                <RadioButton Content="XAML" Style="{StaticResource SegmentStyle}"
+                                             IsChecked="{Binding IsXamlSelected}"
+                                             AutomationProperties.Name="Show XAML code"/>
+                            </UniformGrid>
+                        </Border>
+
+                        <Button Grid.Column="2"
+                                Command="{Binding CopyCommand}"
+                                Margin="0"
+                                Style="{StaticResource DemoButtonStyle}"
+                                AutomationProperties.Name="Copy code">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock FontSize="13" Margin="0,0,8,0">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource GlyphStyle}">
+                                            <Setter Property="Text" Value="&#xE8C8;"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsCopied}" Value="True">
+                                                    <Setter Property="Text" Value="&#xE73E;"/>
+                                                    <Setter Property="Foreground" Value="{DynamicResource FDBrushStatusSuccess}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock>
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Text" Value="Copy"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsCopied}" Value="True">
+                                                    <Setter Property="Text" Value="Copied"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Row="1" Style="{StaticResource CodeSurfaceStyle}" CornerRadius="0,0,7,7">
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                                  VerticalScrollBarVisibility="Auto"
+                                  MaxHeight="380"
+                                  Focusable="False">
+                        <Grid>
+                            <TextBlock Style="{StaticResource CodeTextStyle}"
+                                       gallery:CodeHighlighter.Language="CSharp"
+                                       gallery:CodeHighlighter.Code="{Binding CSharpCode}"
+                                       Visibility="{Binding IsCSharpSelected, Converter={StaticResource BoolToVisConverter}}"/>
+                            <TextBlock Style="{StaticResource CodeTextStyle}"
+                                       gallery:CodeHighlighter.Language="Xaml"
+                                       gallery:CodeHighlighter.Code="{Binding XamlCode}"
+                                       Visibility="{Binding IsXamlSelected, Converter={StaticResource BoolToVisConverter}}"/>
+                        </Grid>
+                    </ScrollViewer>
+                </Border>
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

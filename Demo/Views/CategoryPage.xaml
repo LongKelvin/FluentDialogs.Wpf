@@ -1,0 +1,31 @@
+<UserControl x:Class="FluentDialogs.Demo.Views.CategoryPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:FluentDialogs.Demo.ViewModels"
+             xmlns:views="clr-namespace:FluentDialogs.Demo.Views"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:CategoryViewModel, IsDesignTimeCreatable=False}">
+
+    <ScrollViewer x:Name="PageScroller"
+                  VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="36,32,36,32" MaxWidth="1040">
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                <TextBlock Text="{Binding Glyph}" Style="{StaticResource GlyphStyle}" FontSize="24"
+                           Foreground="{DynamicResource FDBrushInteractiveDefault}" Margin="0,4,14,0"/>
+                <TextBlock Text="{Binding Title}" Style="{StaticResource PageTitleStyle}"/>
+            </StackPanel>
+            <TextBlock Text="{Binding Description}" Style="{StaticResource PageSubtitleStyle}" Margin="0,0,0,24"/>
+
+            <ItemsControl ItemsSource="{Binding Examples}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:ExampleViewModel}">
+                        <views:ControlExample/>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

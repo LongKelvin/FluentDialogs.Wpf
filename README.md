@@ -190,9 +190,9 @@ services.AddFluentDialogs(o =>
 
 ## Demo app
 
-`Demo/` shows every dialog, progress window and toast, plus a theming playground for presets, accent colors and token overrides. Run it with `dotnet run --project Demo`.
+`Demo/` is a gallery in the style of WinUI 3 Gallery. Every example has a live preview of the dialog, progress window or toast it opens, a button that runs it, its output, and the C# and XAML that produce it, with a Copy button. The code shown is extracted from the demo's own source, so it's always the code that runs. Search with Ctrl+E, switch Light/Dark/System in the pane, and try presets and accent colors on the Theming page. Run it with `dotnet run --project Demo`.
 
-<img src="https://raw.githubusercontent.com/LongKelvin/FluentDialogs.Wpf/main/docs/screenshots/demo-light.png" width="640" alt="Demo app: Dialogs page in the light theme">
+<img src="https://raw.githubusercontent.com/LongKelvin/FluentDialogs.Wpf/main/docs/screenshots/demo-light.png" width="640" alt="FluentDialogs Gallery: the Message boxes page with a live dialog preview and its C# source">
 
 ## Avoiding name clashes with System.Windows
 
