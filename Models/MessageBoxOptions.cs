@@ -225,6 +225,68 @@ public class MessageBoxOptions
 
     #endregion
 
+    #region Input validation (v2.1)
+
+    /// <summary>
+    /// Gets a value indicating whether the input must contain non-whitespace text before
+    /// the user can accept the dialog. Has no effect unless <see cref="InputPlaceholder"/> is set.
+    /// </summary>
+    public bool InputIsRequired { get; init; }
+
+    /// <summary>
+    /// Gets a validator for the input text. Return <c>null</c> (or an empty string) when the
+    /// value is valid, or a message telling the user how to fix it. The dialog stays open
+    /// and shows the message until the input is valid.
+    /// </summary>
+    /// <example>
+    /// <code>
+    /// InputValidator = text => text.Contains('@') ? null : "Enter an email address, like name@example.com."
+    /// </code>
+    /// </example>
+    public Func<string, string?>? InputValidator { get; init; }
+
+    /// <summary>
+    /// Gets the maximum number of characters the input accepts. 0 means no limit.
+    /// </summary>
+    public int InputMaxLength { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the input accepts multiple lines (Enter inserts a new line).
+    /// Ignored for password input.
+    /// </summary>
+    public bool InputIsMultiline { get; init; }
+
+    #endregion
+
+    #region Behavior (v2.1)
+
+    /// <summary>
+    /// Gets a value indicating whether the close (X) button is shown in the dialog header.
+    /// Defaults to <c>true</c>.
+    /// </summary>
+    public bool ShowCloseButton { get; init; } = true;
+
+    /// <summary>
+    /// Gets a token that closes the dialog when cancelled. The dialog then returns its
+    /// dismiss result (the cancel button's result, or <see cref="MessageBoxResult.Cancel"/>)
+    /// and <see cref="DialogResult.WasCancelled"/> is <c>true</c>.
+    /// </summary>
+    public CancellationToken CancellationToken { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the matching Windows system sound plays when the dialog opens.
+    /// <c>null</c> uses <see cref="FluentDialogOptions.PlaySounds"/>.
+    /// </summary>
+    public bool? PlaySound { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the owner window is dimmed while the dialog is open.
+    /// <c>null</c> uses <see cref="FluentDialogOptions.DimOwnerWindow"/>.
+    /// </summary>
+    public bool? DimOwner { get; init; }
+
+    #endregion
+
     /// <summary>
     /// Validates the options and throws an exception if the configuration is invalid.
     /// </summary>

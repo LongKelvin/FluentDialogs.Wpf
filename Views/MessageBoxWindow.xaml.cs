@@ -1,6 +1,8 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media.Animation;
 using System.Windows.Shell;
 using FluentDialogs.ViewModels;
 
@@ -8,10 +10,16 @@ namespace FluentDialogs.Views;
 
 /// <summary>
 /// Code-behind for the MessageBoxWindow.
-/// Handles window chrome interactions and event routing from ViewModel.
+/// Handles window chrome interactions, focus, motion and event routing from the ViewModel.
 /// </summary>
 public partial class MessageBoxWindow : Window
 {
+    private static readonly Duration OpenDuration = new(TimeSpan.FromMilliseconds(250));
+    private static readonly Duration CloseDuration = new(TimeSpan.FromMilliseconds(120));
+
+    private bool _closeAllowed;
+    private bool _isClosing;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="MessageBoxWindow"/> class.
     /// </summary>
@@ -20,6 +28,7 @@ public partial class MessageBoxWindow : Window
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
         Loaded += OnWindowLoaded;
+        KeyDown += OnWindowKeyDown;
     }
 
     /// <summary>
@@ -27,31 +36,126 @@ public partial class MessageBoxWindow : Window
     /// </summary>
     public MessageBoxResult Result { get; set; } = MessageBoxResult.None;
 
+    private MessageBoxViewModel? ViewModel => DataContext as MessageBoxViewModel;
+
+    /// <summary>
+    /// Gets a value indicating whether Windows client-area animations are enabled
+    /// (Settings › Accessibility › Visual effects › Animation effects).
+    /// </summary>
+    internal static bool AnimationsEnabled => SystemParameters.ClientAreaAnimation;
+
     private void OnWindowLoaded(object sender, RoutedEventArgs e)
     {
-        if (DetailedTextScroller != null)
-        {
-            DetailedTextScroller.ScrollChanged += OnDetailedTextScrollChanged;
-        }
+        DetailedTextScroller.ScrollChanged += OnDetailedTextScrollChanged;
+        PasswordBox.PasswordChanged += OnPasswordChanged;
 
-        if (PasswordBox != null && DataContext is MessageBoxViewModel vm && vm.InputIsPassword)
+        if (ViewModel is { } vm)
         {
-            PasswordBox.PasswordChanged += OnPasswordChanged;
-        }
-
-        // Enable resize for dialogs that request it (e.g. License Agreement)
-        if (DataContext is MessageBoxViewModel resizableVm && resizableVm.IsResizable)
-        {
-            ResizeMode = ResizeMode.CanResize;
-            // WindowChrome provides resize hit-testing for borderless windows
-            WindowChrome.SetWindowChrome(this, new WindowChrome
+            if (vm.InputIsPassword && !string.IsNullOrEmpty(vm.InputText))
             {
-                CaptionHeight = 0,
-                ResizeBorderThickness = new Thickness(6),
-                GlassFrameThickness = new Thickness(0),
-                CornerRadius = new CornerRadius(0)
-            });
+                PasswordBox.Password = vm.InputText;
+            }
+
+            if (vm.IsResizable)
+            {
+                ResizeMode = ResizeMode.CanResize;
+
+                // The visible card sits inside a transparent shadow margin, so the resize
+                // hit area spans that margin plus a few pixels of the card edge.
+                var margin = Root.Margin.Left;
+                WindowChrome.SetWindowChrome(this, new WindowChrome
+                {
+                    CaptionHeight = 0,
+                    ResizeBorderThickness = new Thickness(margin + 4),
+                    GlassFrameThickness = new Thickness(0),
+                    CornerRadius = new CornerRadius(0),
+                    UseAeroCaptionButtons = false
+                });
+            }
+
+            if (vm.HasTimeout && vm.TimeoutSeconds > 0)
+            {
+                var countdown = new DoubleAnimation(1, 0, vm.TimeoutDuration);
+                CountdownBar.BeginAnimation(System.Windows.Controls.Primitives.RangeBase.ValueProperty, countdown);
+            }
         }
+
+        PlayOpenAnimation();
+        FocusInitialElement();
+    }
+
+    private void FocusInitialElement()
+    {
+        if (ViewModel is not { } vm)
+        {
+            return;
+        }
+
+        if (vm.HasInput)
+        {
+            if (vm.InputIsPassword)
+            {
+                PasswordBox.Focus();
+            }
+            else
+            {
+                InputTextBox.Focus();
+                InputTextBox.SelectAll();
+            }
+
+            return;
+        }
+
+        if (vm.HasSelection)
+        {
+            SelectionList.Focus();
+            return;
+        }
+
+        if (vm.HasDropdown)
+        {
+            DropdownBox.Focus();
+            return;
+        }
+
+        // Focus the default button so Enter/Space act on it and screen readers announce it.
+        Dispatcher.BeginInvoke(() =>
+        {
+            var defaultButton = FindButtons(ButtonsHost).FirstOrDefault(b => b.IsDefault && b.IsEnabled)
+                                ?? FindButtons(ButtonsHost).FirstOrDefault(b => b.IsEnabled);
+            defaultButton?.Focus();
+        }, System.Windows.Threading.DispatcherPriority.Input);
+    }
+
+    private static IEnumerable<Button> FindButtons(DependencyObject parent)
+    {
+        var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent);
+        for (var i = 0; i < count; i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(parent, i);
+            if (child is Button button)
+            {
+                yield return button;
+            }
+
+            foreach (var nested in FindButtons(child))
+            {
+                yield return nested;
+            }
+        }
+    }
+
+    private void PlayOpenAnimation()
+    {
+        if (!AnimationsEnabled)
+        {
+            return;
+        }
+
+        var ease = new ExponentialEase { EasingMode = EasingMode.EaseOut, Exponent = 5 };
+        Root.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, OpenDuration) { EasingFunction = ease });
+        RootScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, new DoubleAnimation(1.05, 1, OpenDuration) { EasingFunction = ease });
+        RootScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, new DoubleAnimation(1.05, 1, OpenDuration) { EasingFunction = ease });
     }
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
@@ -69,54 +173,97 @@ public partial class MessageBoxWindow : Window
 
     private void OnCloseRequested(object? sender, MessageBoxResult result)
     {
-        if (DataContext is MessageBoxViewModel viewModel)
+        if (_isClosing)
+        {
+            return;
+        }
+
+        _isClosing = true;
+
+        if (ViewModel is { } viewModel)
         {
             viewModel.StopTimeoutTimer();
 
-            if (PasswordBox != null && viewModel.InputIsPassword)
+            if (viewModel.InputIsPassword)
             {
                 viewModel.InputText = PasswordBox.Password;
             }
         }
 
         Result = result;
-        DialogResult = result != MessageBoxResult.None;
-        Close();
+
+        if (!AnimationsEnabled || !IsLoaded)
+        {
+            FinishClose(result);
+            return;
+        }
+
+        var fade = new DoubleAnimation(0, CloseDuration)
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
+        };
+        fade.Completed += (_, _) => FinishClose(result);
+        Root.BeginAnimation(OpacityProperty, fade);
+        RootScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, new DoubleAnimation(0.98, CloseDuration));
+        RootScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, new DoubleAnimation(0.98, CloseDuration));
+    }
+
+    private void FinishClose(MessageBoxResult result)
+    {
+        _closeAllowed = true;
+
+        try
+        {
+            // DialogResult can only be set on a window shown with ShowDialog.
+            DialogResult = result != MessageBoxResult.None;
+        }
+        catch (InvalidOperationException)
+        {
+            Close();
+        }
+    }
+
+    private void OnWindowKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && !e.Handled)
+        {
+            e.Handled = true;
+            ViewModel?.RequestCancel();
+        }
     }
 
     private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (e.ChangedButton == MouseButton.Left)
+        if (e.ChangedButton == MouseButton.Left && e.ButtonState == MouseButtonState.Pressed)
         {
             try
             {
                 DragMove();
             }
-            catch
+            catch (InvalidOperationException)
             {
-                // DragMove can throw if window state changes during drag
+                // DragMove throws if the mouse button was released before the call.
             }
         }
     }
 
     private void CloseButton_Click(object sender, RoutedEventArgs e)
     {
-        if (DataContext is MessageBoxViewModel viewModel)
+        if (ViewModel is { } viewModel)
         {
-            viewModel.StopTimeoutTimer();
+            viewModel.RequestCancel();
+            return;
         }
 
         Result = MessageBoxResult.Cancel;
-        DialogResult = false;
-        Close();
+        FinishClose(Result);
     }
 
     private void OnDetailedTextScrollChanged(object sender, ScrollChangedEventArgs e)
     {
-        if (sender is ScrollViewer scrollViewer && DataContext is MessageBoxViewModel viewModel)
+        if (sender is ScrollViewer scrollViewer && ViewModel is { RequireScrollToBottom: true } viewModel)
         {
-            var isAtBottom = scrollViewer.VerticalOffset >= scrollViewer.ScrollableHeight - 10;
-            if (isAtBottom && viewModel.RequireScrollToBottom)
+            if (scrollViewer.VerticalOffset >= scrollViewer.ScrollableHeight - 10)
             {
                 viewModel.HasScrolledToBottom = true;
             }
@@ -125,33 +272,40 @@ public partial class MessageBoxWindow : Window
 
     private void OnPasswordChanged(object sender, RoutedEventArgs e)
     {
-        if (sender is PasswordBox passwordBox && DataContext is MessageBoxViewModel viewModel)
+        if (ViewModel is { } viewModel)
         {
-            viewModel.InputText = passwordBox.Password;
+            viewModel.InputText = PasswordBox.Password;
         }
+    }
+
+    /// <inheritdoc/>
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        // Alt+F4 and the system menu go through the same dismiss logic as Escape.
+        if (!_closeAllowed && ViewModel is { } viewModel)
+        {
+            e.Cancel = true;
+            viewModel.RequestCancel();
+            return;
+        }
+
+        base.OnClosing(e);
     }
 
     /// <inheritdoc/>
     protected override void OnClosed(EventArgs e)
     {
-        if (DataContext is MessageBoxViewModel viewModel)
+        if (ViewModel is { } viewModel)
         {
             viewModel.CloseRequested -= OnCloseRequested;
             viewModel.StopTimeoutTimer();
         }
 
-        if (DetailedTextScroller != null)
-        {
-            DetailedTextScroller.ScrollChanged -= OnDetailedTextScrollChanged;
-        }
-
-        if (PasswordBox != null)
-        {
-            PasswordBox.PasswordChanged -= OnPasswordChanged;
-        }
-
+        DetailedTextScroller.ScrollChanged -= OnDetailedTextScrollChanged;
+        PasswordBox.PasswordChanged -= OnPasswordChanged;
         DataContextChanged -= OnDataContextChanged;
         Loaded -= OnWindowLoaded;
+        KeyDown -= OnWindowKeyDown;
         base.OnClosed(e);
     }
 }

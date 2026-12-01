@@ -94,6 +94,12 @@ _toast.Show(new ToastOptions
 | `Position` | `ToastPosition` | `TopRight` | Screen position |
 | `OnClick` | `Action?` | `null` | Click callback |
 | `OnClose` | `Action?` | `null` | Close callback |
+| `ActionText` | `string?` | `null` | Text of an action button such as "Undo" *(2.1)* |
+| `OnAction` | `Action?` | `null` | Runs when the action button is clicked; the toast then closes *(2.1)* |
+| `PauseOnHover` | `bool` | `true` | Pauses the countdown while the pointer is over the toast *(2.1)* |
+| `ShowCountdown` | `bool` | `true` | Thin line that drains as time runs out *(2.1)* |
+
+Set `Duration` to `TimeSpan.Zero` to keep a toast open until the user dismisses it. Toasts never take keyboard focus from your app. Each position has its own stack on the monitor that shows the active window.
 
 ---
 
@@ -242,21 +248,20 @@ public void StartBackgroundTask()
 
 ### Undo Action
 
+Use an action button so the toast says exactly what clicking does:
+
 ```csharp
 public void DeleteItem(Item item)
 {
     _items.Remove(item);
-    
+
     _toast.Show(new ToastOptions
     {
-        Message = "Item deleted",
         Type = ToastType.Info,
-        Duration = TimeSpan.FromSeconds(5),
-        OnClick = () =>
-        {
-            _items.Add(item);
-            _toast.ShowInfo("Deletion undone");
-        }
+        Message = $"\"{item.Name}\" deleted.",
+        ActionText = "Undo",
+        OnAction = () => _items.Add(item),
+        Duration = TimeSpan.FromSeconds(6),
     });
 }
 ```

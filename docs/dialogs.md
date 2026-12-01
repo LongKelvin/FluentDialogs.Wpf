@@ -307,6 +307,8 @@ else if (result.Result == MessageBoxResult.OK)
 }
 ```
 
+The footer shows "Closes in Ns" and a thin accent line that drains along its top edge, so the user can see how much time is left. Customize the text with `DialogStrings.ClosesIn`.
+
 ---
 
 ## Custom Button Dialogs
@@ -488,6 +490,107 @@ await _messageBox.ShowAsync(options);
 When no owner is set, the dialog uses the currently active window.
 
 ---
+
+## Input Validation
+
+*New in 2.1.* Validate input before the dialog can be accepted. The validator returns `null` when the value is fine, or a message that tells the user how to fix it. The message appears under the field and the field's underline turns red. Validation starts on the first OK/Yes click and then updates as the user types. Cancel always works.
+
+```csharp
+var result = await _messageBox.ShowExtendedAsync(new MessageBoxOptions
+{
+    Title = "Rename project",
+    Message = "Project names can use letters, numbers and dashes.",
+    Buttons = MessageBoxButtons.OKCancel,
+    InputPlaceholder = "my-project",
+    InputIsRequired = true,
+    InputMaxLength = 40,
+    InputValidator = name => Regex.IsMatch(name, "^[a-z0-9-]+$")
+        ? null
+        : "Use only lowercase letters, numbers and dashes.",
+});
+```
+
+| Option | Effect |
+|--------|--------|
+| `InputIsRequired` | Rejects empty or whitespace-only input with `DialogStrings.RequiredField` |
+| `InputValidator` | Your rule. If it throws, the exception message is shown. |
+| `InputMaxLength` | Hard limit on typed characters (0 = none) |
+| `InputIsMultiline` | Text area where Enter inserts a new line. Ignored for passwords. |
+
+## Closing a Dialog from Code
+
+*New in 2.1.* Pass a `CancellationToken`. When it's cancelled, the dialog closes with its dismiss result (the Cancel button's result) and `WasCancelled` is `true`.
+
+```csharp
+using var cts = new CancellationTokenSource();
+_ = approvals.WaitAsync().ContinueWith(_ => cts.Cancel());
+
+var result = await _messageBox.ShowExtendedAsync(new MessageBoxOptions
+{
+    Title = "Waiting for approval",
+    Message = "This closes on its own when your manager approves.",
+    Buttons = MessageBoxButtons.OKCancel,
+    CancellationToken = cts.Token,
+});
+
+if (result.WasCancelled) { /* approved while the dialog was open */ }
+```
+
+A token that is already cancelled returns immediately without showing a window.
+
+## Telling Custom Buttons Apart
+
+Several custom buttons can share a `MessageBoxResult`. `DialogResult.ClickedButton` returns the exact `MessageBoxButtonDefinition` that was clicked. It's `null` when the dialog closed another way (Escape, close button, timeout or token).
+
+```csharp
+var export = new MessageBoxButtonDefinition { Text = "Export PDF", Result = MessageBoxResult.Yes, Style = ButtonStyle.Primary };
+var print  = new MessageBoxButtonDefinition { Text = "Print",      Result = MessageBoxResult.Yes };
+
+var result = await _messageBox.ShowExtendedAsync(new MessageBoxOptions
+{
+    Message = "What would you like to do with the report?",
+    CustomButtons = [export, print, new() { Text = "Cancel", Result = MessageBoxResult.Cancel, IsCancel = true }],
+});
+
+if (result.ClickedButton == print) { /* ... */ }
+```
+
+## Keyboard and Window Behavior
+
+Dialogs behave like the Windows message box:
+
+| Action | Result |
+|--------|--------|
+| **Enter** | Clicks the default button (`IsDefault`) |
+| **Escape**, close button, **Alt+F4** | Returns the `IsCancel` button's result. With only one button, returns that button's result; otherwise `Cancel`. |
+| **Ctrl+C** | Copies the title, message and button labels (and exception details) to the clipboard |
+| **Tab** | Moves between controls. A focus ring appears only when using the keyboard. |
+
+Other behavior:
+- The first input, list or the default button gets focus when the dialog opens.
+- The owner window is dimmed while the dialog is open (`DimOwner` / `FluentDialogOptions.DimOwnerWindow`).
+- The Windows sound for the icon plays (`PlaySound` / `FluentDialogOptions.PlaySounds`).
+- Set `ShowCloseButton = false` to hide the header close button.
+- Hyperlinks open only `http`, `https` and `mailto` URLs.
+- Open and close animations are skipped when Windows "Animation effects" is off.
+
+## Localization
+
+Every built-in string lives in `DialogStrings`. Set them once at startup:
+
+```csharp
+services.AddFluentDialogs(o =>
+{
+    o.Strings.Ok = "OK";
+    o.Strings.Cancel = "Annuler";
+    o.Strings.Yes = "Oui";
+    o.Strings.No = "Non";
+    o.Strings.ClosesIn = "Fermeture dans {0} s";
+    o.Strings.RequiredField = "Saisissez une valeur pour continuer.";
+});
+```
+
+Without DI, assign `DialogStrings.Default` directly.
 
 ## Error Handling
 

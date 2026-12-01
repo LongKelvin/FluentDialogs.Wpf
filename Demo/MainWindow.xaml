@@ -6,173 +6,18 @@
         xmlns:vm="clr-namespace:FluentDialogs.Demo.ViewModels"
         xmlns:views="clr-namespace:FluentDialogs.Demo.Views"
         mc:Ignorable="d"
-        Title="FluentDialogs.Wpf - Demo Application"
-        Width="1100"
-        Height="800"
+        Title="FluentDialogs.Wpf — Demo"
+        Width="1180"
+        Height="820"
         MinWidth="900"
         MinHeight="600"
         WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource FDBrushSurfaceSecondary}"
+        Style="{StaticResource AppWindowStyle}"
         d:DataContext="{d:DesignInstance Type=vm:MainViewModel, IsDesignTimeCreatable=False}">
 
     <Window.Resources>
-        <ResourceDictionary>
-            <!--
-                Demo UI references FDBrush* keys directly from the FluentDialogs theme system.
-                The lib's SyncBrushColors() updates each brush's Color property after every
-                theme mutation (preset swap, accent change, etc.), so all elements re-render.
-                No local brush aliases needed.
-            -->
-
-            <!-- Converters -->
-            <BooleanToVisibilityConverter x:Key="BoolToVisConverter"/>
-
-            <!-- Section Header Style -->
-            <Style x:Key="SectionHeaderStyle" TargetType="TextBlock">
-                <Setter Property="FontSize" Value="16"/>
-                <Setter Property="FontWeight" Value="SemiBold"/>
-                <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
-                <Setter Property="Margin" Value="0,0,0,4"/>
-            </Style>
-
-            <!-- Section Description Style -->
-            <Style x:Key="DescriptionStyle" TargetType="TextBlock">
-                <Setter Property="FontSize" Value="13"/>
-                <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfaceSecondary}"/>
-                <Setter Property="TextWrapping" Value="Wrap"/>
-                <Setter Property="LineHeight" Value="20"/>
-            </Style>
-
-            <!-- Card Style -->
-            <Style x:Key="CardStyle" TargetType="Border">
-                <Setter Property="Background" Value="{DynamicResource FDBrushSurfacePrimary}"/>
-                <Setter Property="BorderBrush" Value="{DynamicResource FDBrushBorderDefault}"/>
-                <Setter Property="BorderThickness" Value="1"/>
-                <Setter Property="CornerRadius" Value="8"/>
-                <Setter Property="Padding" Value="20"/>
-                <Setter Property="Margin" Value="0,0,0,16"/>
-            </Style>
-
-            <!-- Demo Button Base Style -->
-            <Style x:Key="DemoButtonStyle" TargetType="Button">
-                <Setter Property="MinWidth" Value="120"/>
-                <Setter Property="Height" Value="36"/>
-                <Setter Property="Padding" Value="16,0"/>
-                <Setter Property="Margin" Value="0,0,8,8"/>
-                <Setter Property="FontSize" Value="13"/>
-                <Setter Property="FontWeight" Value="Normal"/>
-                <Setter Property="Background" Value="{DynamicResource FDBrushSurfacePrimary}"/>
-                <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
-                <Setter Property="BorderBrush" Value="{DynamicResource FDBrushBorderDefault}"/>
-                <Setter Property="BorderThickness" Value="1"/>
-                <Setter Property="Cursor" Value="Hand"/>
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="Button">
-                            <Border x:Name="border"
-                                    Background="{TemplateBinding Background}"
-                                    BorderBrush="{TemplateBinding BorderBrush}"
-                                    BorderThickness="{TemplateBinding BorderThickness}"
-                                    CornerRadius="6"
-                                    Padding="{TemplateBinding Padding}"
-                                    SnapsToDevicePixels="True">
-                                <ContentPresenter HorizontalAlignment="Center" 
-                                                  VerticalAlignment="Center"/>
-                            </Border>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter Property="Background" Value="{DynamicResource FDBrushNeutralHover}"/>
-                                    <Setter Property="BorderBrush" Value="{DynamicResource FDBrushBorderStrong}"/>
-                                </Trigger>
-                                <Trigger Property="IsPressed" Value="True">
-                                    <Setter Property="Background" Value="{DynamicResource FDBrushNeutralPressed}"/>
-                                </Trigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-            </Style>
-
-            <!-- Primary Button Style -->
-            <Style x:Key="PrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource DemoButtonStyle}">
-                <Setter Property="Background" Value="{DynamicResource FDBrushInteractiveDefault}"/>
-                <Setter Property="Foreground" Value="{DynamicResource FDBrushOnInteractive}"/>
-                <Setter Property="BorderBrush" Value="{DynamicResource FDBrushInteractiveDefault}"/>
-                <Setter Property="FontWeight" Value="SemiBold"/>
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="Button">
-                            <Border x:Name="border"
-                                    Background="{TemplateBinding Background}"
-                                    BorderBrush="{TemplateBinding BorderBrush}"
-                                    BorderThickness="{TemplateBinding BorderThickness}"
-                                    CornerRadius="6"
-                                    Padding="{TemplateBinding Padding}"
-                                    SnapsToDevicePixels="True">
-                                <ContentPresenter HorizontalAlignment="Center" 
-                                                  VerticalAlignment="Center"/>
-                            </Border>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter Property="Background" Value="{DynamicResource FDBrushInteractiveHover}"/>
-                                    <Setter Property="BorderBrush" Value="{DynamicResource FDBrushInteractiveHover}"/>
-                                </Trigger>
-                                <Trigger Property="IsPressed" Value="True">
-                                    <Setter Property="Background" Value="{DynamicResource FDBrushInteractivePressed}"/>
-                                    <Setter Property="BorderBrush" Value="{DynamicResource FDBrushInteractivePressed}"/>
-                                </Trigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-            </Style>
-
-            <!-- Toggle Switch Style -->
-            <Style x:Key="ToggleSwitchStyle" TargetType="ToggleButton">
-                <Setter Property="Width" Value="44"/>
-                <Setter Property="Height" Value="22"/>
-                <Setter Property="Cursor" Value="Hand"/>
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="ToggleButton">
-                            <Grid>
-                                <Border x:Name="track"
-                                        Background="{DynamicResource FDBrushBorderDefault}"
-                                        CornerRadius="11"
-                                        SnapsToDevicePixels="True"/>
-                                <Border x:Name="thumb"
-                                        Width="18"
-                                        Height="18"
-                                        Background="White"
-                                        CornerRadius="9"
-                                        HorizontalAlignment="Left"
-                                        Margin="2,0,0,0"
-                                        SnapsToDevicePixels="True">
-                                    <Border.Effect>
-                                        <DropShadowEffect BlurRadius="4" ShadowDepth="1" Opacity="0.2"/>
-                                    </Border.Effect>
-                                </Border>
-                            </Grid>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsChecked" Value="True">
-                                    <Setter TargetName="track" Property="Background" Value="{DynamicResource FDBrushInteractiveDefault}"/>
-                                    <Setter TargetName="thumb" Property="HorizontalAlignment" Value="Right"/>
-                                    <Setter TargetName="thumb" Property="Margin" Value="0,0,2,0"/>
-                                </Trigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-            </Style>
-
-            <!-- Badge Style -->
-            <Style x:Key="BadgeStyle" TargetType="Border">
-                <Setter Property="Background" Value="{DynamicResource FDBrushInteractiveDefault}"/>
-                <Setter Property="CornerRadius" Value="4"/>
-                <Setter Property="Padding" Value="8,4"/>
-                <Setter Property="HorizontalAlignment" Value="Left"/>
-            </Style>
-        </ResourceDictionary>
+        <!-- Fluent scrollbars for the demo window only -->
+        <Style TargetType="ScrollBar" BasedOn="{StaticResource DemoScrollBarStyle}"/>
     </Window.Resources>
 
     <Grid>
@@ -181,207 +26,142 @@
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <!-- Sidebar -->
-        <Border Grid.Column="0" 
-                Background="{DynamicResource FDBrushSurfacePrimary}"
-                BorderBrush="{DynamicResource FDBrushBorderDefault}"
-                BorderThickness="0,0,1,0">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*"/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
+        <!-- ═══════ Sidebar (sits on the app layer, like Windows 11 NavigationView) ═══════ -->
+        <Grid Grid.Column="0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
 
-                <!-- Logo and Title -->
-                <StackPanel Grid.Row="0" Margin="24,24,24,16">
+            <!-- Product name -->
+            <StackPanel Grid.Row="0" Margin="24,28,24,20">
+                <StackPanel Orientation="Horizontal">
                     <TextBlock Text="FluentDialogs"
-                               FontSize="24"
-                               FontWeight="Bold"
+                               FontFamily="{DynamicResource FDTypeFontFamilyDisplay}"
+                               FontSize="22"
+                               FontWeight="SemiBold"
                                Foreground="{DynamicResource FDBrushOnSurfacePrimary}"/>
-                    <TextBlock Text="for WPF"
-                               FontSize="14"
-                               Foreground="{DynamicResource FDBrushOnSurfaceSecondary}"
-                               Margin="0,2,0,0"/>
-                    <Border Style="{StaticResource BadgeStyle}" Margin="0,12,0,0">
-                        <TextBlock Text="v2.0" 
-                                   FontSize="11" 
-                                   Foreground="{DynamicResource FDBrushOnInteractive}"
-                                   FontWeight="SemiBold"/>
+                    <Border Style="{StaticResource BadgeStyle}" Margin="8,4,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="2.1" FontSize="11" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource FDBrushOnInteractive}"/>
                     </Border>
                 </StackPanel>
+                <TextBlock Text="Windows 11 dialogs for WPF"
+                           FontSize="13"
+                           Foreground="{DynamicResource FDBrushOnSurfaceSecondary}"
+                           Margin="0,2,0,0"/>
+            </StackPanel>
 
-                <!-- Theme Toggle -->
-                <Border Grid.Row="1" 
-                        Background="{DynamicResource FDBrushSurfacePrimary}"
+            <!-- Navigation -->
+            <StackPanel Grid.Row="1" Margin="12,0,12,20">
+                <RadioButton x:Name="NavDialogsBtn"
+                             Content="Dialogs"
+                             IsChecked="True"
+                             Checked="NavDialogs_Checked"
+                             Style="{StaticResource NavItemStyle}"/>
+                <RadioButton x:Name="NavThemingBtn"
+                             Content="Theming and presets"
+                             Checked="NavTheming_Checked"
+                             Style="{StaticResource NavItemStyle}"/>
+            </StackPanel>
+
+            <!-- Theme switcher: Light / Dark / System -->
+            <StackPanel Grid.Row="2" Margin="24,0,24,20">
+                <TextBlock Text="Theme" Style="{StaticResource CaptionHeaderStyle}" Margin="0,0,0,8"/>
+                <Border Background="{DynamicResource FDBrushNeutralPressed}"
+                        BorderBrush="{DynamicResource FDBrushBorderDefault}"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        Padding="1">
+                    <UniformGrid Rows="1">
+                        <RadioButton Content="Light" GroupName="ThemeMode" Style="{StaticResource SegmentStyle}"
+                                     IsChecked="{Binding IsLightSelected}"/>
+                        <RadioButton Content="Dark" GroupName="ThemeMode" Style="{StaticResource SegmentStyle}"
+                                     IsChecked="{Binding IsDarkSelected}"/>
+                        <RadioButton Content="System" GroupName="ThemeMode" Style="{StaticResource SegmentStyle}"
+                                     IsChecked="{Binding IsSystemSelected}"/>
+                    </UniformGrid>
+                </Border>
+                <TextBlock Text="{Binding CurrentTheme}"
+                           FontSize="12"
+                           Foreground="{DynamicResource FDBrushOnSurfaceSecondary}"
+                           Margin="0,6,0,0"/>
+            </StackPanel>
+
+            <!-- Last result: stays visible while you try dialogs -->
+            <StackPanel Grid.Row="3" Margin="24,0,24,0">
+                <TextBlock Text="Last result" Style="{StaticResource CaptionHeaderStyle}" Margin="0,0,0,8"/>
+                <Border Background="{DynamicResource FDBrushSurfacePrimary}"
                         BorderBrush="{DynamicResource FDBrushBorderDefault}"
                         BorderThickness="1"
                         CornerRadius="8"
-                        Margin="16,0,16,16"
-                        Padding="16">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0">
-                            <TextBlock Text="Dark Mode"
-                                       FontSize="14"
-                                       FontWeight="SemiBold"
-                                       Foreground="{DynamicResource FDBrushOnSurfacePrimary}"/>
-                            <TextBlock Text="{Binding CurrentTheme, StringFormat='Current: {0}'}"
-                                       FontSize="12"
-                                       Foreground="{DynamicResource FDBrushOnSurfaceSecondary}"
-                                       Margin="0,4,0,0"/>
-                        </StackPanel>
-                        <ToggleButton Grid.Column="1"
-                                      Style="{StaticResource ToggleSwitchStyle}"
-                                      IsChecked="{Binding IsDarkMode}"
-                                      Command="{Binding ToggleThemeCommand}"
-                                      VerticalAlignment="Center"/>
-                    </Grid>
+                        Padding="14,12">
+                    <TextBlock Text="{Binding LastResult}"
+                               FontFamily="{DynamicResource FDTypeFontFamilyMono}"
+                               FontSize="12"
+                               LineHeight="18"
+                               Foreground="{DynamicResource FDBrushOnSurfacePrimary}"
+                               TextWrapping="Wrap"
+                               AutomationProperties.LiveSetting="Polite"/>
                 </Border>
+            </StackPanel>
 
-                <!-- Navigation -->
-                <StackPanel Grid.Row="2" Margin="16,0,16,16">
-                    <TextBlock Text="NAVIGATION"
-                               FontSize="11"
-                               FontWeight="SemiBold"
-                               Foreground="{DynamicResource FDBrushOnSurfaceSecondary}"
-                               Margin="8,0,0,8"/>
+            <!-- Footer -->
+            <TextBlock Grid.Row="4" Margin="24,16,24,20"
+                       FontSize="11"
+                       Foreground="{DynamicResource FDBrushOnSurfaceSecondary}">
+                <Run Text=".NET 8 · .NET 10 · by "/><Run Text="Long Kelvin" FontWeight="SemiBold"/>
+            </TextBlock>
+        </Grid>
 
-                    <Button x:Name="NavDialogsBtn" Click="NavDialogs_Click" Cursor="Hand"
-                            Margin="0,0,0,4" HorizontalContentAlignment="Left">
-                        <Button.Template>
-                            <ControlTemplate TargetType="Button">
-                                <Border x:Name="navBorder" Background="{DynamicResource FDBrushInteractiveDefault}"
-                                        CornerRadius="6" Padding="12,10">
-                                    <TextBlock x:Name="navText" Text="Dialogs" FontWeight="SemiBold" FontSize="13"
-                                               Foreground="{DynamicResource FDBrushOnInteractive}"/>
-                                </Border>
-                                <ControlTemplate.Triggers>
-                                    <Trigger Property="Tag" Value="Inactive">
-                                        <Setter TargetName="navBorder" Property="Background" Value="Transparent"/>
-                                        <Setter TargetName="navText" Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
-                                        <Setter TargetName="navText" Property="FontWeight" Value="Normal"/>
-                                    </Trigger>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="navBorder" Property="Background" Value="{DynamicResource FDBrushNeutralHover}"/>
-                                    </Trigger>
-                                </ControlTemplate.Triggers>
-                            </ControlTemplate>
-                        </Button.Template>
-                    </Button>
-
-                    <Button x:Name="NavThemingBtn" Click="NavTheming_Click" Tag="Inactive" Cursor="Hand"
-                            HorizontalContentAlignment="Left">
-                        <Button.Template>
-                            <ControlTemplate TargetType="Button">
-                                <Border x:Name="navBorder" Background="{DynamicResource FDBrushInteractiveDefault}"
-                                        CornerRadius="6" Padding="12,10">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock x:Name="navText" Text="Theming &amp; Presets" FontWeight="SemiBold" FontSize="13"
-                                                   Foreground="{DynamicResource FDBrushOnInteractive}"/>
-                                        <Border Background="{DynamicResource FDBrushStatusSuccess}" CornerRadius="3" 
-                                                Padding="6,2" Margin="8,0,0,0" VerticalAlignment="Center">
-                                            <TextBlock Text="NEW" FontSize="9" FontWeight="Bold"
-                                                       Foreground="{DynamicResource FDBrushOnInteractive}"/>
-                                        </Border>
-                                    </StackPanel>
-                                </Border>
-                                <ControlTemplate.Triggers>
-                                    <Trigger Property="Tag" Value="Inactive">
-                                        <Setter TargetName="navBorder" Property="Background" Value="Transparent"/>
-                                        <Setter TargetName="navText" Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
-                                        <Setter TargetName="navText" Property="FontWeight" Value="Normal"/>
-                                    </Trigger>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="navBorder" Property="Background" Value="{DynamicResource FDBrushNeutralHover}"/>
-                                    </Trigger>
-                                </ControlTemplate.Triggers>
-                            </ControlTemplate>
-                        </Button.Template>
-                    </Button>
-                </StackPanel>
-
-                <!-- Quick Stats -->
-                <StackPanel Grid.Row="3" Margin="16,0">
-                    <TextBlock Text="QUICK STATS"
-                               FontSize="11"
-                               FontWeight="SemiBold"
-                               Foreground="{DynamicResource FDBrushOnSurfaceSecondary}"
-                               Margin="8,0,0,12"/>
-                    
-                    <Border Background="{DynamicResource FDBrushSurfacePrimary}"
-                            BorderBrush="{DynamicResource FDBrushBorderDefault}"
-                            BorderThickness="1"
-                            CornerRadius="8"
-                            Padding="16"
-                            Margin="0,0,0,8">
-                        <StackPanel>
-                            <TextBlock Text="4" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource FDBrushInteractiveDefault}"/>
-                            <TextBlock Text="Core Services" FontSize="12" Foreground="{DynamicResource FDBrushOnSurfaceSecondary}"/>
-                        </StackPanel>
-                    </Border>
-                    
-                    <Border Background="{DynamicResource FDBrushSurfacePrimary}"
-                            BorderBrush="{DynamicResource FDBrushBorderDefault}"
-                            BorderThickness="1"
-                            CornerRadius="8"
-                            Padding="16"
-                            Margin="0,0,0,8">
-                        <StackPanel>
-                            <TextBlock Text="4" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource FDBrushStatusSuccess}"/>
-                            <TextBlock Text="Toast Types" FontSize="12" Foreground="{DynamicResource FDBrushOnSurfaceSecondary}"/>
-                        </StackPanel>
-                    </Border>
-                    
-                    <Border Background="{DynamicResource FDBrushSurfacePrimary}"
-                            BorderBrush="{DynamicResource FDBrushBorderDefault}"
-                            BorderThickness="1"
-                            CornerRadius="8"
-                            Padding="16"
-                            Margin="0,0,0,8">
-                        <StackPanel>
-                            <TextBlock Text="6" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource FDBrushStatusWarning}"/>
-                            <TextBlock Text="Icon Types" FontSize="12" Foreground="{DynamicResource FDBrushOnSurfaceSecondary}"/>
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
-
-                <!-- Footer -->
-                <StackPanel Grid.Row="4" Margin="24,16">
-                    <TextBlock Text="Built with .NET 9"
-                               FontSize="11"
-                               Foreground="{DynamicResource FDBrushOnSurfaceSecondary}"/>
-                    <TextBlock FontSize="11" Foreground="{DynamicResource FDBrushOnSurfaceSecondary}" Margin="0,2,0,0">
-                        <Run Text="by "/><Run Text="Long Kelvin" FontWeight="SemiBold"/>
-                    </TextBlock>
-                </StackPanel>
-            </Grid>
-        </Border>
-
-        <!-- Main Content -->
-        <Grid Grid.Column="1">
+        <!-- ═══════ Main content (rounded content layer, like Windows 11 Settings) ═══════ -->
+        <Border Grid.Column="1" Background="Transparent">
+        <Grid>
             <ScrollViewer x:Name="DialogsContent"
-                      VerticalScrollBarVisibility="Auto"
-                      HorizontalScrollBarVisibility="Disabled"
-                      Padding="0,0,8,0">
-            <StackPanel Margin="32,24,24,24">
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="36,32,36,32" MaxWidth="1000" HorizontalAlignment="Stretch">
 
                 <!-- Header -->
                 <StackPanel Margin="0,0,0,24">
-                    <TextBlock Text="Demo Application"
-                               FontSize="28"
-                               FontWeight="Bold"
-                               Foreground="{DynamicResource FDBrushOnSurfacePrimary}"/>
-                    <TextBlock Text="Explore all features of the FluentDialogs.Wpf library — Fluent Design icons, dropdown dialogs, resizable windows, and more"
-                               FontSize="14"
-                               Foreground="{DynamicResource FDBrushOnSurfaceSecondary}"
-                               Margin="0,4,0,0"/>
+                    <TextBlock Text="Dialogs" Style="{StaticResource PageTitleStyle}"/>
+                    <TextBlock Text="Every dialog, progress window and toast the library ships. Results appear in the sidebar."
+                               Style="{StaticResource PageSubtitleStyle}"/>
                 </StackPanel>
+
+                <!-- New in 2.1 -->
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel>
+                        <StackPanel Margin="0,0,0,16">
+                            <TextBlock Text="New in 2.1" Style="{StaticResource SectionHeaderStyle}"/>
+                            <TextBlock Text="Input validation, dialogs the app can close, toast actions, and theming that follows Windows"
+                                       Style="{StaticResource DescriptionStyle}"/>
+                        </StackPanel>
+                        <WrapPanel>
+                            <Button Content="Validated input"
+                                    Command="{Binding ShowValidatedInputCommand}"
+                                    Style="{StaticResource PrimaryButtonStyle}"/>
+                            <Button Content="Multi-line input"
+                                    Command="{Binding ShowMultilineInputCommand}"
+                                    Style="{StaticResource DemoButtonStyle}"/>
+                            <Button Content="App-closed dialog"
+                                    Command="{Binding ShowCancellableCommand}"
+                                    Style="{StaticResource DemoButtonStyle}"/>
+                            <Button Content="Toast with Undo"
+                                    Command="{Binding ShowToastWithUndoCommand}"
+                                    Style="{StaticResource DemoButtonStyle}"/>
+                            <Button Content="Sticky toast"
+                                    Command="{Binding ShowStickyToastCommand}"
+                                    Style="{StaticResource DemoButtonStyle}"/>
+                            <Button Content="Use Windows accent"
+                                    Command="{Binding UseWindowsAccentCommand}"
+                                    Style="{StaticResource DemoButtonStyle}"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
 
                 <!-- Quick Actions -->
                 <Border Style="{StaticResource CardStyle}">
@@ -763,32 +543,11 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Result Display -->
-                <Border Style="{StaticResource CardStyle}" Margin="0">
-                    <StackPanel>
-                        <StackPanel Margin="0,0,0,12">
-                            <TextBlock Text="Last Dialog Result" Style="{StaticResource SectionHeaderStyle}"/>
-                            <TextBlock Text="The MessageBoxResult returned from the most recent dialog" 
-                                       Style="{StaticResource DescriptionStyle}"/>
-                        </StackPanel>
-                        <Border Background="{DynamicResource FDBrushSurfaceSecondary}" 
-                                BorderBrush="{DynamicResource FDBrushBorderDefault}"
-                                BorderThickness="1"
-                                CornerRadius="6" 
-                                Padding="16">
-                            <TextBlock Text="{Binding LastResult}"
-                                       FontFamily="Cascadia Code, Consolas, Courier New"
-                                       FontSize="13"
-                                       Foreground="{DynamicResource FDBrushOnSurfacePrimary}"
-                                       TextWrapping="Wrap"/>
-                        </Border>
-                    </StackPanel>
-                </Border>
-
             </StackPanel>
         </ScrollViewer>
 
             <views:ThemingPage x:Name="ThemingContent" Visibility="Collapsed"/>
         </Grid>
+        </Border>
     </Grid>
 </Window>

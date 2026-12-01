@@ -2,17 +2,24 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!--
-        ═══════════════════════════════════════════════════════════════
-        DIALOG STYLES — FluentDialogs.Wpf v2.0
-        ═══════════════════════════════════════════════════════════════
-        
-        Structural styles for the dialog window chrome, title bar,
-        content area text, exception display, and custom-content wrappers.
-        
-        Zero hardcoded colors — all via FDBrush* and FD layout tokens.
+        DIALOG STYLES — Fluent 2 ContentDialog anatomy
+
+        Header (icon + 20px title) → body → footer band with the buttons.
+        All colors via FDBrush* tokens.
     -->
 
-    <!-- ═══════ Title Bar Text ═══════ -->
+    <!-- Dialog title (Fluent "Subtitle": 20 / SemiBold) -->
+    <Style x:Key="FDDialogTitleStyle" TargetType="{x:Type TextBlock}">
+        <Setter Property="FontSize" Value="{DynamicResource FDTypeSizeDialogTitle}"/>
+        <Setter Property="FontFamily" Value="{DynamicResource FDTypeFontFamilyDisplay}"/>
+        <Setter Property="FontWeight" Value="{DynamicResource FDTypeWeightSemiBold}"/>
+        <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="LineHeight" Value="28"/>
+        <Setter Property="LineStackingStrategy" Value="BlockLineHeight"/>
+    </Style>
+
+    <!-- Kept for v2.0 compatibility -->
     <Style x:Key="FDTitleBarTextStyle" TargetType="{x:Type TextBlock}">
         <Setter Property="FontSize" Value="{DynamicResource FDTypeSizeTitleBar}"/>
         <Setter Property="FontFamily" Value="{DynamicResource FDTypeFontFamily}"/>
@@ -22,55 +29,60 @@
         <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
     </Style>
 
-    <!-- ═══════ Dialog Body Text ═══════ -->
+    <!-- Body text -->
     <Style x:Key="FDDialogTextBlockStyle" TargetType="{x:Type TextBlock}">
         <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
         <Setter Property="FontSize" Value="{DynamicResource FDTypeSizeMd}"/>
         <Setter Property="FontFamily" Value="{DynamicResource FDTypeFontFamily}"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="LineHeight" Value="{DynamicResource FDTypeLineHeightMd}"/>
     </Style>
 
-    <!-- ═══════ Dialog Secondary Text ═══════ -->
+    <!-- Secondary text -->
     <Style x:Key="FDDialogSecondaryTextStyle" TargetType="{x:Type TextBlock}">
         <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfaceSecondary}"/>
         <Setter Property="FontSize" Value="{DynamicResource FDTypeSizeSm}"/>
         <Setter Property="FontFamily" Value="{DynamicResource FDTypeFontFamily}"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="LineHeight" Value="{DynamicResource FDTypeLineHeightSm}"/>
     </Style>
 
-    <!-- ═══════ Dialog CheckBox ═══════ -->
-    <Style x:Key="FDDialogCheckBoxStyle" TargetType="{x:Type CheckBox}">
-        <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
-        <Setter Property="FontFamily" Value="{DynamicResource FDTypeFontFamily}"/>
-        <Setter Property="FontSize" Value="{DynamicResource FDTypeSizeMd}"/>
-    </Style>
-
-    <!-- ═══════ Exception Container ═══════ -->
-    <Style x:Key="FDExceptionBorderStyle" TargetType="{x:Type Border}">
-        <Setter Property="Background" Value="{DynamicResource FDBrushStatusErrorSubtle}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource FDBrushOnStatusError}"/>
-        <Setter Property="BorderThickness" Value="{DynamicResource FDBorderThicknessDefault}"/>
-        <Setter Property="CornerRadius" Value="{DynamicResource FDRadiusSm}"/>
-        <Setter Property="Padding" Value="{DynamicResource FDSpacingDialogExceptionPadding}"/>
-    </Style>
-
-    <!-- ═══════ Exception Message Text ═══════ -->
-    <Style x:Key="FDExceptionMessageStyle" TargetType="{x:Type TextBlock}">
+    <!-- Validation / error caption under an input -->
+    <Style x:Key="FDErrorCaptionStyle" TargetType="{x:Type TextBlock}">
         <Setter Property="Foreground" Value="{DynamicResource FDBrushOnStatusError}"/>
         <Setter Property="FontSize" Value="{DynamicResource FDTypeSizeSm}"/>
         <Setter Property="FontFamily" Value="{DynamicResource FDTypeFontFamily}"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
 
-    <!-- ═══════ Stack Trace / Monospace Text ═══════ -->
+
+    <!-- Exception container -->
+    <Style x:Key="FDExceptionBorderStyle" TargetType="{x:Type Border}">
+        <Setter Property="Background" Value="{DynamicResource FDBrushStatusErrorSubtle}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource FDBrushBorderDefault}"/>
+        <Setter Property="BorderThickness" Value="{DynamicResource FDBorderThicknessDefault}"/>
+        <Setter Property="CornerRadius" Value="{DynamicResource FDRadiusMd}"/>
+        <Setter Property="Padding" Value="{DynamicResource FDSpacingDialogExceptionPadding}"/>
+    </Style>
+
+    <!-- Exception message -->
+    <Style x:Key="FDExceptionMessageStyle" TargetType="{x:Type TextBlock}">
+        <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
+        <Setter Property="FontSize" Value="{DynamicResource FDTypeSizeSm}"/>
+        <Setter Property="FontFamily" Value="{DynamicResource FDTypeFontFamily}"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+
+    <!-- Stack trace / monospace -->
     <Style x:Key="FDStackTraceTextStyle" TargetType="{x:Type TextBlock}">
         <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfaceSecondary}"/>
         <Setter Property="FontSize" Value="{DynamicResource FDTypeSizeXs}"/>
         <Setter Property="FontFamily" Value="{DynamicResource FDTypeFontFamilyMono}"/>
         <Setter Property="TextWrapping" Value="NoWrap"/>
+        <Setter Property="LineHeight" Value="16"/>
     </Style>
 
-    <!-- ═══════ Detailed Text Container ═══════ -->
+    <!-- Detailed text panel (license / disclaimer) -->
     <Style x:Key="FDDetailBorderStyle" TargetType="{x:Type Border}">
         <Setter Property="Background" Value="{DynamicResource FDBrushSurfaceSecondary}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource FDBrushBorderDefault}"/>
@@ -80,29 +92,31 @@
         <Setter Property="MaxHeight" Value="{DynamicResource FDSizeDetailPanelMaxHeight}"/>
     </Style>
 
-    <!-- ═══════ Content Area Wrapper (for custom hosted content) ═══════ -->
+    <!-- Hosted custom content -->
     <Style x:Key="FDContentHostStyle" TargetType="{x:Type ContentControl}">
         <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
+        <Setter Property="FontFamily" Value="{DynamicResource FDTypeFontFamily}"/>
+        <Setter Property="FontSize" Value="{DynamicResource FDTypeSizeMd}"/>
     </Style>
 
-    <!-- ═══════ Timeout / Hint Text ═══════ -->
+    <!-- Hint / caption text (timeout, scroll hint) -->
     <Style x:Key="FDHintTextStyle" TargetType="{x:Type TextBlock}">
         <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfaceSecondary}"/>
-        <Setter Property="FontSize" Value="{DynamicResource FDTypeSizeXs}"/>
+        <Setter Property="FontSize" Value="{DynamicResource FDTypeSizeSm}"/>
         <Setter Property="FontFamily" Value="{DynamicResource FDTypeFontFamily}"/>
-        <Setter Property="FontStyle" Value="Italic"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
 
-    <!-- ═══════ Placeholder Text ═══════ -->
+    <!-- Placeholder text inside inputs -->
     <Style x:Key="FDPlaceholderTextStyle" TargetType="{x:Type TextBlock}">
         <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfaceSecondary}"/>
         <Setter Property="FontSize" Value="{DynamicResource FDTypeSizeMd}"/>
+        <Setter Property="FontFamily" Value="{DynamicResource FDTypeFontFamily}"/>
         <Setter Property="IsHitTestVisible" Value="False"/>
+        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
     </Style>
 
-    <!-- ═══════════════ v1 Backward-Compatible Aliases ═══════════════ -->
+    <!-- v1 backward-compatible aliases -->
     <Style x:Key="DialogTextBlockStyle" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource FDDialogTextBlockStyle}"/>
-    <Style x:Key="DialogCheckBoxStyle" TargetType="{x:Type CheckBox}" BasedOn="{StaticResource FDDialogCheckBoxStyle}"/>
-    <Style x:Key="ModernCloseButtonStyle" TargetType="{x:Type Button}" BasedOn="{StaticResource FDCloseButtonStyle}"/>
 
 </ResourceDictionary>

@@ -1,172 +1,208 @@
 # FluentDialogs.Wpf
 
-Modern, injectable WPF dialog library with Windows 11 Fluent Design. Replaces `System.Windows.MessageBox` with async, MVVM-compatible, fully themeable dialogs.
+Windows 11 Fluent dialogs for WPF. A drop-in, async, MVVM-friendly replacement for `System.Windows.MessageBox`, plus input, selection, license, progress and toast notifications. Every color comes from a theme token, so dialogs follow light, dark, the Windows setting, or your brand.
 
 [![NuGet](https://img.shields.io/nuget/v/FluentDialogs.Wpf)](https://www.nuget.org/packages/FluentDialogs.Wpf)
+[![CI](https://github.com/LongKelvin/FluentDialogs.Wpf/actions/workflows/ci.yml/badge.svg)](https://github.com/LongKelvin/FluentDialogs.Wpf/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-## Features
+<p>
+  <img src="https://raw.githubusercontent.com/LongKelvin/FluentDialogs.Wpf/main/docs/screenshots/dialog-confirm.png" width="420" alt="Confirmation dialog with Save, Don't save and Cancel buttons, light theme">
+  <img src="https://raw.githubusercontent.com/LongKelvin/FluentDialogs.Wpf/main/docs/screenshots/dialog-error-dark.png" width="420" alt="Error dialog with expandable exception details, dark theme">
+</p>
 
-- **Async-first** — All dialogs are async, no UI blocking
-- **Dependency Injection** — First-class DI support with `IMessageBoxService`
-- **MVVM-friendly** — Injectable, testable, mockable services
-- **Fluent Design** — Windows 11 styling with light/dark themes and smooth open animation
-- **Token-based Theming** — Three-layer design token system (Primitives → Semantics → Brushes) with runtime switching, accent colors, and custom presets
-- **Comprehensive** — Info, confirm, error, input, selection, dropdown, progress, toast notifications
-- **Fluent Builder** — Chainable API with result callbacks
-- **Fluent Icons** — Composite circle-and-symbol icons matching Windows 11 design language
-- **Resizable Dialogs** — License and custom dialogs support edge-drag resizing
-- **Extensible** — Custom buttons, content, and theming
-- **Backward Compatible** — v1 resource keys still work via built-in compatibility layer
+## Why use it
 
-## Quick Start
+- **Looks native on Windows 11.** Built on the Fluent 2 ContentDialog layout: icon and title header, body, and a footer band with equal-width buttons. Keyboard focus rings, Segoe UI Variable, and motion that respects the Windows "Animation effects" setting.
+- **Async and injectable.** `await` every dialog from any thread. Register with one line of DI and mock `IMessageBoxService` in tests.
+- **Behaves like `MessageBox`.** Escape and the close button use the Cancel button's result. Ctrl+C copies the dialog text. System sounds match the icon. The owner window is dimmed while a dialog is open.
+- **More than OK/Cancel.** Input with validation, password, multi-line, list and dropdown selection, license text that must be read before accepting, auto-close with a visible countdown, exception details, custom buttons and content.
+- **Progress and toasts.** A cancellable progress dialog with detail text, and toasts with action buttons ("Undo"), a countdown that pauses on hover, per-corner stacks and multi-monitor placement.
+- **Themeable.** Light, Dark, or `System` (follows Windows live). Use the Windows accent or your own color, load custom presets, or override single tokens at runtime.
+- **Localizable.** Every built-in string lives in `DialogStrings`.
 
-### Install
+## Install
 
 ```bash
 dotnet add package FluentDialogs.Wpf
 ```
 
-### Setup
+Targets .NET 8 and .NET 10 (`net8.0-windows`, `net10.0-windows`).
+
+## Set up
 
 ```csharp
-// Register services with optional configuration
+// App.xaml.cs
 services.AddFluentDialogs(options =>
 {
-    options.DefaultPreset = MessageBoxTheme.Light; // or .Dark
-    // options.AccentColor = Colors.Purple;        // optional brand color
+    options.DefaultPreset = MessageBoxTheme.System; // Light, Dark or System
+    options.UseSystemAccentColor = true;            // or options.AccentColor = Colors.Purple
 });
 ```
 
+That's all. The theme loads itself on first use. Merging it in `App.xaml` is optional, and lets your own windows use the `FDBrush*` resources:
+
 ```xml
-<!-- App.xaml — Single entry point for all theme resources -->
-<ResourceDictionary.MergedDictionaries>
-    <ResourceDictionary Source="pack://application:,,,/FluentDialogs.Wpf;component/Themes/FluentDialogs.Theme.xaml"/>
-</ResourceDictionary.MergedDictionaries>
+<ResourceDictionary Source="pack://application:,,,/FluentDialogs.Wpf;component/Themes/FluentDialogs.Theme.xaml"/>
 ```
 
-### Use
+## Use
 
 ```csharp
-public class MainViewModel
+public class DocumentViewModel(IMessageBoxService dialogs, IToastService toasts)
 {
-    private readonly IMessageBoxService _messageBox;
-    private readonly IToastService _toast;
-
-    public MainViewModel(IMessageBoxService messageBox, IToastService toast)
+    public async Task CloseAsync()
     {
-        _messageBox = messageBox;
-        _toast = toast;
-    }
+        var result = await dialogs.ShowAsync(new MessageBoxOptions
+        {
+            Title = "Save changes to Report.docx?",
+            Message = "Your changes will be lost if you close without saving.",
+            Icon = MessageBoxIcon.Warning,
+            CustomButtons =
+            [
+                new() { Text = "Save", Result = MessageBoxResult.Yes, Style = ButtonStyle.Primary, IsDefault = true },
+                new() { Text = "Don't save", Result = MessageBoxResult.No },
+                new() { Text = "Cancel", Result = MessageBoxResult.Cancel, IsCancel = true },
+            ]
+        });
 
-    public async Task DeleteAsync()
-    {
-        var result = await _messageBox.ConfirmAsync("Delete this item?", "Confirm");
         if (result == MessageBoxResult.Yes)
         {
-            // Delete item
-            _toast.ShowSuccess("Item deleted!");
+            await SaveAsync();
+            toasts.ShowSuccess("Report.docx was saved.", "Saved");
         }
     }
 }
 ```
 
-### Theme Switching
+### Shortcuts
 
 ```csharp
-public class SettingsViewModel
-{
-    private readonly IFluentDialogThemeService _theme;
-
-    public SettingsViewModel(IFluentDialogThemeService theme)
-    {
-        _theme = theme;
-    }
-
-    public void ToggleDarkMode(bool isDark)
-    {
-        _theme.ApplyPreset(isDark ? MessageBoxTheme.Dark : MessageBoxTheme.Light);
-    }
-}
+await dialogs.InfoAsync("Export complete.");
+await dialogs.ConfirmAsync("Delete this item?");
+await dialogs.ErrorAsync("Couldn't save the file.", exception);
+var name  = await dialogs.InputAsync("Name the new folder", "Folder name");
+var pick  = await dialogs.SelectAsync("Choose a format", formats);
+var terms = await dialogs.LicenseAsync("License agreement", "Read the terms", licenseText);
+var auto  = await dialogs.TimeoutAsync("Restarting in 10 seconds", 10, MessageBoxResult.OK);
 ```
 
-### Fluent Builder
+### Input with validation
 
 ```csharp
-await _messageBox.Confirm("Delete item?")
-    .OnYes(() => DeleteItem())
-    .OnNo(() => Cancel())
+var result = await dialogs.Confirm("We'll email them a link to join.", "Invite a teammate")
+    .WithButtons(MessageBoxButtons.OKCancel)
+    .WithInput("name@example.com")
+    .WithInputValidation(text => text.Contains('@') ? null : "Enter an email address, like name@example.com.",
+                         isRequired: true)
     .ShowAsync();
 ```
 
-### Dropdown Selection
+The dialog stays open and shows the message under the field until the input is valid. Cancel always works.
+
+### Close a dialog from code
 
 ```csharp
-var languages = new[] { "English", "French", "German", "Spanish" };
-var result = await _messageBox.DropdownAsync("Select language:", languages, title: "Language");
-
-if (result.Result == MessageBoxResult.OK)
+using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+var result = await dialogs.ShowExtendedAsync(new MessageBoxOptions
 {
-    string selected = result.DropdownSelectedItem as string;
-}
+    Message = "Waiting for approval…",
+    Buttons = MessageBoxButtons.OKCancel,
+    CancellationToken = cts.Token,
+});
+// result.WasCancelled is true when the token closed it
+```
+
+### Progress
+
+```csharp
+var rows = await dialogs.RunWithProgressAsync(async (progress, ct) =>
+{
+    for (var i = 0; i <= 100; i += 10)
+    {
+        ct.ThrowIfCancellationRequested();
+        progress.Report(i);
+        await Task.Delay(100, ct);
+    }
+    return 1284;
+}, new ProgressOptions { Title = "Exporting report", Message = "Writing rows…", IsIndeterminate = false });
+```
+
+Need more control? `ShowProgressAsync` returns an `IProgressController` with `Report(value, message)`, `SetDetail`, `SetIndeterminate` and `CloseAsync`. Every member is thread-safe.
+
+### Toasts
+
+```csharp
+toasts.ShowError("Budget.xlsx couldn't be uploaded. Check your connection and try again.", "Upload failed");
+
+toasts.Show(new ToastOptions
+{
+    Type = ToastType.Success,
+    Message = "3 conversations moved to Archive.",
+    ActionText = "Undo",
+    OnAction = UndoArchive,
+});
+```
+
+<img src="https://raw.githubusercontent.com/LongKelvin/FluentDialogs.Wpf/main/docs/screenshots/toasts-light.png" width="360" alt="Four toast notifications: success, info with an Undo button, warning and error">
+
+## Theming
+
+```csharp
+theme.ApplyPreset(MessageBoxTheme.Dark);          // or Light, or System (follows Windows)
+theme.SetAccentColor(Color.FromRgb(0x8B, 0x5C, 0xF6));
+theme.UseSystemAccentColor();                     // follow the Windows accent, live
+theme.SetToken(ThemeTokenKeys.SurfacePrimary, Colors.White);
+theme.ApplyCustomPreset(new Uri("pack://application:,,,/MyApp;component/Themes/Brand.xaml"), "Brand");
+```
+
+Hover and pressed states are derived from your accent the way Fluent does it, and text on the accent picks black or white by contrast. Tokens are layered: **Primitives → Semantics (`FDSem*`) → Brushes (`FDBrush*`)**. Override semantics and every control follows. See the [Theming guide](docs/theming.md).
+
+## Localization
+
+```csharp
+services.AddFluentDialogs(o =>
+{
+    o.Strings.Yes = "Ja";
+    o.Strings.No = "Nein";
+    o.Strings.Cancel = "Abbrechen";
+    o.Strings.ClosesIn = "Schließt in {0} s";
+});
 ```
 
 ## Services
 
-| Service | Description |
-|---------|-------------|
-| `IMessageBoxService` | Modal dialogs (info, confirm, error, input, selection, dropdown, progress) |
-| `IToastService` | Non-blocking toast notifications |
-| `IFluentDialogThemeService` | v2 theme management — presets, tokens, accent color |
-| `IMessageBoxThemeService` | Legacy v1 theme service (still works via adapter) |
-
-## Theming Architecture
-
-FluentDialogs uses a **three-layer design token** system:
-
-```
-Primitives (_Primitives.xaml)   — Raw color palette (never referenced by controls)
-    ↓
-Semantics  (_Semantics.xaml)    — Meaning-based aliases (THE customization layer)
-    ↓
-Brushes    (_Brushes.xaml)      — SolidColorBrush resources consumed by control styles
-```
-
-Override semantic tokens to customize every dialog without touching control templates. See the [Theming Guide](docs/theming.md) for full details.
-
-## Avoiding Namespace Conflicts
-
-Use Fluent-prefixed aliases to avoid conflicts with `System.Windows`:
-
-```csharp
-using FluentDialogs.Models;
-
-var options = new FluentMessageBoxOptions { /* ... */ };
-FluentDialogResult result = await _messageBox.ShowExtendedAsync(options);
-```
+| Service | What it does |
+|---------|--------------|
+| `IMessageBoxService` | Modal dialogs and progress |
+| `IToastService` | Non-blocking notifications |
+| `IFluentDialogThemeService` | Presets, accent color, token overrides |
+| `IMessageBoxThemeService` | v1 theme API, kept for compatibility |
 
 ## Documentation
 
-- [Getting Started](docs/getting-started.md)
-- [API Reference](docs/api-reference.md)
-- [Dialogs Guide](docs/dialogs.md)
-- [Progress Dialogs](docs/progress.md)
-- [Toast Notifications](docs/toasts.md)
-- [Theming Guide](docs/theming.md)
-- [Fluent Builder](docs/builder.md)
+- [Getting started](docs/getting-started.md)
+- [Dialogs](docs/dialogs.md) · [Fluent builder](docs/builder.md)
+- [Progress](docs/progress.md) · [Toasts](docs/toasts.md)
+- [Theming](docs/theming.md)
+- [API reference](docs/api-reference.md)
+- [Changelog](CHANGELOG.md)
 
-## Screenshots
+## Demo app
 
-### Light Theme
-![Light Theme](docs/screenshots/demo-light.png)
+`Demo/` shows every dialog, progress window and toast, plus a theming playground for presets, accent colors and token overrides. Run it with `dotnet run --project Demo`.
 
-### Dark Theme
-![Dark Theme](docs/screenshots/demo-dark.png)
+<img src="https://raw.githubusercontent.com/LongKelvin/FluentDialogs.Wpf/main/docs/screenshots/demo-light.png" width="640" alt="Demo app: Dialogs page in the light theme">
 
-## Requirements
+## Avoiding name clashes with System.Windows
 
-- .NET 9.0+
-- Windows Desktop Runtime
+`MessageBoxOptions` exists in both namespaces. Alias it, or use the `Fluent*` names:
+
+```csharp
+using MessageBoxOptions = FluentDialogs.Models.MessageBoxOptions;
+// or
+var options = new FluentMessageBoxOptions { /* ... */ };
+```
 
 ## License
 

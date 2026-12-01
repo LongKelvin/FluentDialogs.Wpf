@@ -13,6 +13,7 @@ namespace FluentDialogs.Services;
 /// light and dark themes. Theme changes take effect immediately for all subsequently
 /// displayed dialogs.
 /// </remarks>
+[Obsolete("Use IFluentDialogThemeService (registered by AddFluentDialogs). This v1 service only swaps v1 resource dictionaries.")]
 public sealed class MessageBoxThemeService : IMessageBoxThemeService
 {
     private const string LightThemeUri = "/FluentDialogs.Wpf;component/Themes/FluentLight.xaml";

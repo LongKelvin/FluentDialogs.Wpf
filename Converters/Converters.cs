@@ -149,3 +149,27 @@ public sealed class ColorContrastConverter : IValueConverter
         throw new NotImplementedException();
     }
 }
+
+/// <summary>
+/// Converts a <see cref="Color"/> (or nullable color) to a frozen <see cref="SolidColorBrush"/>.
+/// Returns <see cref="Brushes.Transparent"/> for null.
+/// </summary>
+public sealed class ColorToBrushConverter : IValueConverter
+{
+    /// <inheritdoc/>
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        if (value is not Color color)
+        {
+            return Brushes.Transparent;
+        }
+
+        var brush = new SolidColorBrush(color);
+        brush.Freeze();
+        return brush;
+    }
+
+    /// <inheritdoc/>
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is SolidColorBrush brush ? brush.Color : DependencyProperty.UnsetValue;
+}

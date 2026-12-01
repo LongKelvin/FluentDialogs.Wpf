@@ -58,6 +58,29 @@ public class ToastOptions
     /// Gets the action to execute when the toast is closed.
     /// </summary>
     public Action? OnClose { get; init; }
+
+    /// <summary>
+    /// Gets the text of an optional action button shown on the toast (for example, "Undo" or "View").
+    /// The button appears only when both <see cref="ActionText"/> and <see cref="OnAction"/> are set.
+    /// </summary>
+    public string? ActionText { get; init; }
+
+    /// <summary>
+    /// Gets the callback invoked when the action button is clicked. The toast closes afterwards.
+    /// </summary>
+    public Action? OnAction { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the auto-close timer pauses while the pointer is over the toast.
+    /// Defaults to <c>true</c>.
+    /// </summary>
+    public bool PauseOnHover { get; init; } = true;
+
+    /// <summary>
+    /// Gets a value indicating whether a thin countdown line shows the time left before the toast closes.
+    /// Defaults to <c>true</c>. Has no effect when <see cref="Duration"/> is zero (toast stays until dismissed).
+    /// </summary>
+    public bool ShowCountdown { get; init; } = true;
 }
 
 /// <summary>

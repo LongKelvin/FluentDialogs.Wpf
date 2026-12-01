@@ -1,8 +1,8 @@
-using System;
 using FluentDialogs.Abstractions;
 using FluentDialogs.Models;
 using FluentDialogs.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace FluentDialogs;
 
@@ -17,47 +17,72 @@ public static class ServiceCollectionExtensions
     /// <param name="services">The service collection.</param>
     /// <param name="configure">Optional configuration action for <see cref="FluentDialogOptions"/>.</param>
     /// <returns>The same service collection for chaining.</returns>
+    /// <remarks>
+    /// Registers <see cref="IMessageBoxService"/>, <see cref="IToastService"/>,
+    /// <see cref="IFluentDialogThemeService"/> and the legacy <see cref="IMessageBoxThemeService"/>
+    /// as singletons. Calling this more than once keeps the first registration.
+    /// </remarks>
     /// <example>
     /// <code>
     /// services.AddFluentDialogs(options =>
     /// {
-    ///     options.DefaultPreset = MessageBoxTheme.Dark;
-    ///     options.AccentColor = Colors.Purple;
+    ///     options.DefaultPreset = MessageBoxTheme.System;   // follow Windows light/dark
+    ///     options.UseSystemAccentColor = true;            // follow the Windows accent
+    ///     options.Strings.Cancel = "Abbrechen";           // localize
     /// });
     /// </code>
     /// </example>
     public static IServiceCollection AddFluentDialogs(this IServiceCollection services, Action<FluentDialogOptions>? configure = null)
     {
+        ArgumentNullException.ThrowIfNull(services);
+
+        // A second call keeps the first registration, including its options and strings.
+        if (services.Any(d => d.ServiceType == typeof(FluentDialogOptions)))
+        {
+            return services;
+        }
+
         var options = new FluentDialogOptions();
         configure?.Invoke(options);
 
-        // v2 theme service (primary)
-        services.AddSingleton(options);
-        services.AddSingleton<IFluentDialogThemeService, FluentDialogThemeService>();
+        // Toasts and code paths without DI read the process-wide strings.
+        DialogStrings.Default = options.Strings;
 
-        // v1 legacy adapter — allows existing code using IMessageBoxThemeService to keep working
+        services.TryAddSingleton(options);
+        services.TryAddSingleton<IFluentDialogThemeService, FluentDialogThemeService>();
+
+        // v1 legacy adapter — lets code using IMessageBoxThemeService keep working.
 #pragma warning disable CS0618 // Obsolete
-        services.AddSingleton<IMessageBoxThemeService>(sp =>
+        services.TryAddSingleton<IMessageBoxThemeService>(sp =>
             new LegacyThemeServiceAdapter(sp.GetRequiredService<IFluentDialogThemeService>()));
 #pragma warning restore CS0618
 
-        services.AddSingleton<IMessageBoxService, MessageBoxService>();
-        services.AddSingleton<IToastService, ToastService>();
+        services.TryAddSingleton<IMessageBoxService>(sp => new MessageBoxService(
+            sp.GetRequiredService<IMessageBoxThemeService>(),
+            sp.GetRequiredService<IFluentDialogThemeService>(),
+            sp.GetRequiredService<FluentDialogOptions>()));
+
+        services.TryAddSingleton<IToastService>(sp =>
+            new ToastService(sp.GetRequiredService<IFluentDialogThemeService>()));
 
         return services;
     }
 
     /// <summary>
-    /// Adds FluentDialogs services without theme support.
+    /// Adds FluentDialogs services without theme management.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <returns>The same service collection for chaining.</returns>
     /// <remarks>
-    /// Use this when you want to manage themes manually or don't need theme switching.
+    /// Dialogs still render with the default Light theme (loaded on first use if App.xaml does
+    /// not merge it). Use this when you manage the theme dictionaries yourself.
     /// </remarks>
     public static IServiceCollection AddFluentDialogsWithoutTheme(this IServiceCollection services)
     {
-        services.AddSingleton<IMessageBoxService>(sp => new MessageBoxService());
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.TryAddSingleton<IMessageBoxService>(_ => new MessageBoxService());
+        services.TryAddSingleton<IToastService>(_ => new ToastService());
 
         return services;
     }

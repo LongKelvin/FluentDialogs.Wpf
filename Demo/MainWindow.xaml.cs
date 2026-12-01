@@ -7,17 +7,10 @@ using Microsoft.Extensions.DependencyInjection;
 namespace FluentDialogs.Demo;
 
 /// <summary>
-/// Main window for the FluentDialogs demo application.
+/// Main demo window: navigation between the Dialogs page and the Theming page.
 /// </summary>
-/// <remarks>
-/// This window demonstrates all features of FluentDialogs.Wpf library.
-/// The ViewModel is injected via dependency injection in App.xaml.cs.
-/// </remarks>
 public partial class MainWindow : Window
 {
-    /// <summary>
-    /// Initializes a new instance of the <see cref="MainWindow"/> class.
-    /// </summary>
     public MainWindow()
     {
         InitializeComponent();
@@ -26,27 +19,20 @@ public partial class MainWindow : Window
         ThemingContent.DataContext = App.Services.GetRequiredService<ThemingViewModel>();
     }
 
-    /// <summary>
-    /// Navigate to the Dialogs page.
-    /// </summary>
-    private void NavDialogs_Click(object sender, RoutedEventArgs e)
+    private void NavDialogs_Checked(object sender, RoutedEventArgs e)
     {
+        // Checked fires during InitializeComponent, before the pages exist.
+        if (DialogsContent is null || ThemingContent is null) return;
+
         DialogsContent.Visibility = Visibility.Visible;
         ThemingContent.Visibility = Visibility.Collapsed;
-
-        NavDialogsBtn.Tag = null;
-        NavThemingBtn.Tag = "Inactive";
     }
 
-    /// <summary>
-    /// Navigate to the Theming page.
-    /// </summary>
-    private void NavTheming_Click(object sender, RoutedEventArgs e)
+    private void NavTheming_Checked(object sender, RoutedEventArgs e)
     {
+        if (DialogsContent is null || ThemingContent is null) return;
+
         DialogsContent.Visibility = Visibility.Collapsed;
         ThemingContent.Visibility = Visibility.Visible;
-
-        NavDialogsBtn.Tag = "Inactive";
-        NavThemingBtn.Tag = null;
     }
 }

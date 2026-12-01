@@ -1,14 +1,22 @@
 using System.Windows;
 using FluentDialogs.Enums;
 using FluentDialogs.Models;
+using FluentDialogs.Services;
 
 namespace FluentDialogs.Views;
 
 /// <summary>
-/// Container window for displaying toast notifications.
+/// Transparent, topmost window that stacks toast notifications at one screen position.
 /// </summary>
+/// <remarks>
+/// Top positions show the newest toast first; bottom positions show it last (closest to the edge),
+/// matching how Windows stacks notifications.
+/// </remarks>
 public partial class ToastContainerWindow : Window
 {
+    private const double EdgeMargin = 4;
+
+    private readonly List<ToastControl> _toasts = [];
     private ToastPosition _position = ToastPosition.TopRight;
 
     /// <summary>
@@ -17,16 +25,16 @@ public partial class ToastContainerWindow : Window
     public ToastContainerWindow()
     {
         InitializeComponent();
-        UpdatePosition();
+        SizeChanged += (_, _) => UpdatePosition();
     }
 
     /// <summary>
-    /// Gets the current number of toasts displayed.
+    /// Gets the number of toasts currently displayed (including ones animating out).
     /// </summary>
-    public int ToastCount => ToastContainer.Items.Count;
+    public int ToastCount => _toasts.Count;
 
     /// <summary>
-    /// Gets or sets the position of the toast container.
+    /// Gets or sets the screen position of this container.
     /// </summary>
     public ToastPosition Position
     {
@@ -38,39 +46,38 @@ public partial class ToastContainerWindow : Window
         }
     }
 
+    private bool IsTopAnchored => _position is ToastPosition.TopLeft or ToastPosition.TopRight or ToastPosition.TopCenter;
+
     /// <summary>
     /// Adds a toast notification to the container.
     /// </summary>
     /// <param name="options">The toast options.</param>
-    /// <param name="maxToasts">The maximum number of toasts allowed.</param>
+    /// <param name="maxToasts">The maximum number of toasts kept on screen.</param>
     public void AddToast(ToastOptions options, int maxToasts)
     {
-        // Respect position from options
-        if (options.Position != _position)
+        ArgumentNullException.ThrowIfNull(options);
+
+        // Close the oldest toasts that are still open. Closing is animated, so only count toasts
+        // that are not already on their way out (looping on Items.Count here would never end).
+        var open = _toasts.Where(t => !t.IsClosing).ToList();
+        var excess = open.Count - Math.Max(1, maxToasts) + 1;
+        for (var i = 0; i < excess; i++)
         {
-            Position = options.Position;
+            open[i].Close();
         }
 
-        // Remove oldest toasts if limit exceeded
-        while (ToastContainer.Items.Count >= maxToasts && ToastContainer.Items.Count > 0)
+        var toast = new ToastControl(options, slideFromTop: IsTopAnchored);
+        toast.Closing += OnToastClosed;
+        _toasts.Add(toast);
+
+        if (IsTopAnchored)
         {
-            if (ToastContainer.Items[0] is ToastControl oldestToast)
-            {
-                oldestToast.Close();
-            }
+            ToastContainer.Children.Insert(0, toast);
         }
-
-        var toast = new ToastControl(options);
-        toast.Closing += (_, _) =>
+        else
         {
-            ToastContainer.Items.Remove(toast);
-            if (ToastContainer.Items.Count == 0)
-            {
-                Hide();
-            }
-        };
-
-        ToastContainer.Items.Add(toast);
+            ToastContainer.Children.Add(toast);
+        }
 
         if (!IsVisible)
         {
@@ -85,50 +92,47 @@ public partial class ToastContainerWindow : Window
     /// </summary>
     public void CloseAllToasts()
     {
-        var toasts = ToastContainer.Items.Cast<ToastControl>().ToList();
-        foreach (var toast in toasts)
+        foreach (var toast in _toasts.ToList())
         {
             toast.Close();
         }
     }
 
-    private void UpdatePosition()
+    private void OnToastClosed(object? sender, EventArgs e)
     {
-        var workArea = SystemParameters.WorkArea;
-
-        switch (_position)
+        if (sender is not ToastControl toast)
         {
-            case ToastPosition.TopRight:
-                Left = workArea.Right - ActualWidth - 16;
-                Top = workArea.Top + 16;
-                break;
-            case ToastPosition.TopLeft:
-                Left = workArea.Left + 16;
-                Top = workArea.Top + 16;
-                break;
-            case ToastPosition.BottomRight:
-                Left = workArea.Right - ActualWidth - 16;
-                Top = workArea.Bottom - ActualHeight - 16;
-                break;
-            case ToastPosition.BottomLeft:
-                Left = workArea.Left + 16;
-                Top = workArea.Bottom - ActualHeight - 16;
-                break;
-            case ToastPosition.TopCenter:
-                Left = (workArea.Width - ActualWidth) / 2;
-                Top = workArea.Top + 16;
-                break;
-            case ToastPosition.BottomCenter:
-                Left = (workArea.Width - ActualWidth) / 2;
-                Top = workArea.Bottom - ActualHeight - 16;
-                break;
+            return;
+        }
+
+        toast.Closing -= OnToastClosed;
+        _toasts.Remove(toast);
+        ToastContainer.Children.Remove(toast);
+
+        if (_toasts.Count == 0)
+        {
+            Hide();
         }
     }
 
-    /// <inheritdoc/>
-    protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
+    private void UpdatePosition()
     {
-        base.OnRenderSizeChanged(sizeInfo);
-        UpdatePosition();
+        var reference = Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive && w != this)
+                        ?? Application.Current?.MainWindow;
+        var area = NativeMethods.GetWorkArea(reference is { IsLoaded: true } ? reference : null);
+
+        var width = ActualWidth;
+        var height = ActualHeight;
+
+        Left = _position switch
+        {
+            ToastPosition.TopLeft or ToastPosition.BottomLeft => area.Left + EdgeMargin,
+            ToastPosition.TopCenter or ToastPosition.BottomCenter => area.Left + ((area.Width - width) / 2),
+            _ => area.Right - width - EdgeMargin
+        };
+
+        Top = IsTopAnchored
+            ? area.Top + EdgeMargin
+            : area.Bottom - height - EdgeMargin;
     }
 }

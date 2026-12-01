@@ -4,57 +4,81 @@
                     xmlns:enums="clr-namespace:FluentDialogs.Enums">
 
     <!--
-        ═══════════════════════════════════════════════════════════════
-        ICON PRESENTER STYLE — FluentDialogs.Wpf v2.0
-        ═══════════════════════════════════════════════════════════════
-        
-        Modern Windows 11 Fluent Design icons.
-        Each icon is a DrawingGroup: filled circle bg + white vector symbol.
-        Colors are baked into the DrawingGroup by IconPresenter.cs so they
-        remain correct regardless of theme. The old single-Path + color-
-        trigger approach is removed.
+        STATUS ICONS — Fluent 2 (InfoBar style)
+
+        A solid status-colored disc with a glyph drawn in FDBrushOnStatusSolid
+        (white on light themes, black on dark). Colors come from the theme, so
+        icons follow presets, custom presets and token overrides.
+
+        Glyphs are drawn on a 32×32 grid and scale with the control size.
+        Icon="None" renders nothing. A custom IconContent geometry replaces the
+        built-in icon and is filled with the control's Foreground.
     -->
+
+    <Geometry x:Key="FDIconDotTop">M14.2,10 a1.8,1.8 0 1 0 3.6,0 a1.8,1.8 0 1 0 -3.6,0</Geometry>
+    <Geometry x:Key="FDIconDotBottom">M14.2,22.2 a1.8,1.8 0 1 0 3.6,0 a1.8,1.8 0 1 0 -3.6,0</Geometry>
 
     <Style TargetType="{x:Type controls:IconPresenter}">
         <Setter Property="Width" Value="{DynamicResource FDSizeIconPresenterDefault}"/>
         <Setter Property="Height" Value="{DynamicResource FDSizeIconPresenterDefault}"/>
+        <Setter Property="Foreground" Value="{DynamicResource FDBrushInteractiveDefault}"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="IsTabStop" Value="False"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type controls:IconPresenter}">
-                    <Viewbox Width="{TemplateBinding Width}" 
-                             Height="{TemplateBinding Height}"
-                             Stretch="Uniform">
-                        <!--
-                            DrawingPresenter renders the composite DrawingGroup
-                            produced by IconPresenter.cs (circle + white glyph).
-                            Falls back to legacy single-Path mode when IconContent
-                            is set directly (custom geometry override).
-                        -->
+                    <Viewbox Stretch="Uniform">
                         <Grid Width="32" Height="32">
-                            <!-- Modern composite icon (circle + white symbol) -->
-                            <Image x:Name="DrawingHost"
-                                   Stretch="Uniform">
-                                <Image.Source>
-                                    <DrawingImage Drawing="{Binding IconDrawing, RelativeSource={RelativeSource TemplatedParent}}"/>
-                                </Image.Source>
-                            </Image>
-                            <!-- Legacy fallback: single-path custom geometry -->
-                            <Path x:Name="LegacyPath"
+                            <Ellipse x:Name="disc" Fill="{DynamicResource FDBrushStatusInfo}"/>
+                            <Path x:Name="strokeGlyph"
+                                  Stroke="{DynamicResource FDBrushOnStatusSolid}"
+                                  StrokeThickness="2.4"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round"
+                                  StrokeLineJoin="Round"
+                                  Data="M16,14.5 L16,22.5"/>
+                            <Path x:Name="dotGlyph"
+                                  Fill="{DynamicResource FDBrushOnStatusSolid}"
+                                  Data="{StaticResource FDIconDotTop}"/>
+                            <Path x:Name="customGlyph"
                                   Data="{TemplateBinding IconContent}"
-                                  Fill="{DynamicResource FDBrushStatusInfo}"
-                                  StrokeThickness="0"
+                                  Fill="{TemplateBinding Foreground}"
                                   Stretch="Uniform"
                                   Visibility="Collapsed"/>
                         </Grid>
                     </Viewbox>
                     <ControlTemplate.Triggers>
-                        <!--
-                            When a custom IconContent geometry is supplied,
-                            show the legacy Path and hide the DrawingImage.
-                        -->
-                        <Trigger Property="IconContent" Value="{x:Null}">
-                            <Setter TargetName="DrawingHost" Property="Visibility" Value="Visible"/>
-                            <Setter TargetName="LegacyPath" Property="Visibility" Value="Collapsed"/>
+                        <Trigger Property="Icon" Value="{x:Static enums:MessageBoxIcon.Warning}">
+                            <Setter TargetName="disc" Property="Fill" Value="{DynamicResource FDBrushStatusWarning}"/>
+                            <Setter TargetName="strokeGlyph" Property="Data" Value="M16,9.5 L16,17.2"/>
+                            <Setter TargetName="dotGlyph" Property="Data" Value="{StaticResource FDIconDotBottom}"/>
+                        </Trigger>
+                        <Trigger Property="Icon" Value="{x:Static enums:MessageBoxIcon.Error}">
+                            <Setter TargetName="disc" Property="Fill" Value="{DynamicResource FDBrushStatusError}"/>
+                            <Setter TargetName="strokeGlyph" Property="Data" Value="M11.8,11.8 L20.2,20.2 M20.2,11.8 L11.8,20.2"/>
+                            <Setter TargetName="dotGlyph" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                        <Trigger Property="Icon" Value="{x:Static enums:MessageBoxIcon.Success}">
+                            <Setter TargetName="disc" Property="Fill" Value="{DynamicResource FDBrushStatusSuccess}"/>
+                            <Setter TargetName="strokeGlyph" Property="Data" Value="M10.8,16.6 L14.4,20.2 L21.4,12.4"/>
+                            <Setter TargetName="dotGlyph" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                        <Trigger Property="Icon" Value="{x:Static enums:MessageBoxIcon.Question}">
+                            <Setter TargetName="disc" Property="Fill" Value="{DynamicResource FDBrushInteractiveDefault}"/>
+                            <Setter TargetName="strokeGlyph" Property="Data" Value="M12.8,12.6 C12.8,10.5 14.2,9.2 16,9.2 C17.8,9.2 19.2,10.4 19.2,12.1 C19.2,14.5 16,14.8 16,17.4"/>
+                            <Setter TargetName="strokeGlyph" Property="StrokeThickness" Value="2.2"/>
+                            <Setter TargetName="dotGlyph" Property="Data" Value="{StaticResource FDIconDotBottom}"/>
+                        </Trigger>
+                        <Trigger Property="Icon" Value="{x:Static enums:MessageBoxIcon.None}">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                        <!-- Custom geometry wins over the built-in icon -->
+                        <Trigger Property="HasCustomContent" Value="True">
+                            <Setter Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="disc" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="strokeGlyph" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="dotGlyph" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="customGlyph" Property="Visibility" Value="Visible"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -62,7 +86,7 @@
         </Setter>
     </Style>
 
-    <!-- ═══════════════ v1 Backward-Compatible Brush Aliases ═══════════════ -->
+    <!-- v1 backward-compatible brush aliases -->
     <SolidColorBrush x:Key="InfoIconBrush"
                      Color="{DynamicResource FDSemStatusInfo}"/>
     <SolidColorBrush x:Key="WarningIconBrush"

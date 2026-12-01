@@ -26,92 +26,92 @@ namespace FluentDialogs.Demo.ViewModels;
 /// <item><description>Progress dialogs with cancellation support</description></item>
 /// <item><description>Toast notifications for non-blocking feedback</description></item>
 /// <item><description>Fluent builder API for readable dialog construction</description></item>
-/// <item><description>Theme switching with ThemeChanged event subscription</description></item>
+/// <item><description>Theme switching (Light, Dark, System) with the PresetChanged event</description></item>
 /// </list>
 /// </remarks>
 public partial class MainViewModel : ObservableObject
 {
     private readonly IMessageBoxService _messageBoxService;
-    private readonly IMessageBoxThemeService _themeService;
     private readonly IToastService _toastService;
+    private readonly IFluentDialogThemeService _fluentTheme;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MainViewModel"/> class.
     /// </summary>
     /// <param name="messageBoxService">The message box service for displaying dialogs.</param>
-    /// <param name="themeService">The theme service for managing dialog themes.</param>
     /// <param name="toastService">The toast service for displaying non-blocking notifications.</param>
-    /// <remarks>
-    /// All services are injected via constructor injection.
-    /// This is the recommended pattern for FluentDialogs integration.
-    /// </remarks>
+    /// <param name="fluentTheme">The theme service (presets, accent, tokens).</param>
     public MainViewModel(
         IMessageBoxService messageBoxService,
-        IMessageBoxThemeService themeService,
-        IToastService toastService)
+        IToastService toastService,
+        IFluentDialogThemeService fluentTheme)
     {
         _messageBoxService = messageBoxService;
-        _themeService = themeService;
         _toastService = toastService;
+        _fluentTheme = fluentTheme;
 
-        // Subscribe to theme changes to react when theme is updated
-        _themeService.ThemeChanged += OnThemeChanged;
+        // Keep the sidebar switcher in sync, including changes made on the Theming page
+        // and live Windows light/dark switches while following the system.
+        _fluentTheme.PresetChanged += (_, _) => SyncThemeState();
+        SyncThemeState();
     }
 
-    /// <summary>
-    /// Handles the ThemeChanged event from the theme service.
-    /// </summary>
-    /// <param name="sender">The event sender.</param>
-    /// <param name="e">The event arguments containing old and new theme.</param>
-    /// <remarks>
-    /// This demonstrates how to subscribe to theme changes and react accordingly.
-    /// Useful for updating UI elements or showing notifications when theme changes.
-    /// </remarks>
-    private void OnThemeChanged(object? sender, ThemeChangedEventArgs e)
-    {
-        // Update the current theme display
-        CurrentTheme = e.NewTheme.ToString();
-
-        // Show a toast notification about the theme change
-        _toastService.ShowInfo($"Theme changed to {e.NewTheme}");
-    }
-
-    /// <summary>
-    /// Gets the current theme name for display.
-    /// </summary>
+    /// <summary>Gets a description of the active theme for the sidebar.</summary>
     [ObservableProperty]
     private string _currentTheme = "Light";
 
-    /// <summary>
-    /// Gets or sets whether dark mode is enabled.
-    /// </summary>
+    /// <summary>Gets whether the active theme renders dark.</summary>
     [ObservableProperty]
     private bool _isDarkMode;
 
-    /// <summary>
-    /// Gets the last dialog result for display.
-    /// </summary>
+    /// <summary>Gets the last dialog result for display.</summary>
     [ObservableProperty]
     private string _lastResult = "No dialog shown yet";
 
-    #region Theme Commands
+    #region Theme switcher
 
-    /// <summary>
-    /// Applies the current theme based on IsDarkMode value.
-    /// </summary>
-    /// <remarks>
-    /// Theme changes take effect immediately for all subsequent dialogs.
-    /// Note: IsDarkMode is already toggled by the ToggleButton's IsChecked binding.
-    /// </remarks>
-    [RelayCommand]
-    private void ToggleTheme()
+    /// <summary>Light segment of the theme switcher.</summary>
+    public bool IsLightSelected
     {
-        // IsDarkMode is already set by the ToggleButton's IsChecked two-way binding
-        // We just need to apply the theme based on the current value
-        var newTheme = IsDarkMode ? MessageBoxTheme.Dark : MessageBoxTheme.Light;
+        get => !_fluentTheme.IsFollowingSystemTheme && _fluentTheme.CurrentCustomPresetName is null && _fluentTheme.CurrentPreset == MessageBoxTheme.Light;
+        set { if (value) ApplyTheme(MessageBoxTheme.Light); }
+    }
 
-        _themeService.SetTheme(newTheme);
-        CurrentTheme = newTheme.ToString();
+    /// <summary>Dark segment of the theme switcher.</summary>
+    public bool IsDarkSelected
+    {
+        get => !_fluentTheme.IsFollowingSystemTheme && _fluentTheme.CurrentCustomPresetName is null && _fluentTheme.CurrentPreset == MessageBoxTheme.Dark;
+        set { if (value) ApplyTheme(MessageBoxTheme.Dark); }
+    }
+
+    /// <summary>System segment of the theme switcher.</summary>
+    public bool IsSystemSelected
+    {
+        get => _fluentTheme.IsFollowingSystemTheme;
+        set { if (value) ApplyTheme(MessageBoxTheme.System); }
+    }
+
+    private void ApplyTheme(MessageBoxTheme theme)
+    {
+        // === HOW TO: switch theme ===
+        // System follows the Windows light/dark setting and updates live.
+        _fluentTheme.ApplyPreset(theme);
+        SyncThemeState();
+    }
+
+    private void SyncThemeState()
+    {
+        IsDarkMode = _fluentTheme.CurrentPreset == MessageBoxTheme.Dark;
+        CurrentTheme = _fluentTheme switch
+        {
+            { CurrentCustomPresetName: { } name } => $"Custom preset: {System.IO.Path.GetFileNameWithoutExtension(name)}",
+            { IsFollowingSystemTheme: true } => $"Following Windows (now {_fluentTheme.CurrentPreset.ToString().ToLowerInvariant()})",
+            _ => $"{_fluentTheme.CurrentPreset} theme"
+        };
+
+        OnPropertyChanged(nameof(IsLightSelected));
+        OnPropertyChanged(nameof(IsDarkSelected));
+        OnPropertyChanged(nameof(IsSystemSelected));
     }
 
     #endregion

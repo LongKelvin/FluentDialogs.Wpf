@@ -1,3 +1,4 @@
+using System.Media;
 using System.Windows;
 using System.Windows.Threading;
 using FluentDialogs.Abstractions;
@@ -15,28 +16,29 @@ namespace FluentDialogs.Services;
 /// </summary>
 /// <remarks>
 /// This service is designed to be used with dependency injection and handles UI thread
-/// marshaling automatically. All dialog methods are async-safe and can be called from
-/// any thread.
+/// marshaling automatically. All dialog methods can be called from any thread.
 /// </remarks>
 public sealed class MessageBoxService : IMessageBoxService
 {
-    private readonly IMessageBoxThemeService? _themeService;
-    private readonly IFluentDialogThemeService? _v2ThemeService;
+    private readonly IMessageBoxThemeService? _legacyThemeService;
+    private readonly IFluentDialogThemeService? _themeService;
+    private readonly FluentDialogOptions _options;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MessageBoxService"/> class.
     /// </summary>
     public MessageBoxService()
+        : this(null, null, null)
     {
     }
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="MessageBoxService"/> class with theme support.
+    /// Initializes a new instance of the <see cref="MessageBoxService"/> class with v1 theme support.
     /// </summary>
-    /// <param name="themeService">The theme service for applying the current theme to dialogs.</param>
+    /// <param name="themeService">The theme service whose <see cref="IMessageBoxThemeService.CurrentTheme"/> is applied to dialogs.</param>
     public MessageBoxService(IMessageBoxThemeService themeService)
+        : this(themeService ?? throw new ArgumentNullException(nameof(themeService)), null, null)
     {
-        _themeService = themeService ?? throw new ArgumentNullException(nameof(themeService));
     }
 
     /// <summary>
@@ -45,349 +47,175 @@ public sealed class MessageBoxService : IMessageBoxService
     /// <param name="themeService">The v1 theme service (legacy adapter).</param>
     /// <param name="v2ThemeService">The v2 theme service for advanced theming.</param>
     public MessageBoxService(IMessageBoxThemeService themeService, IFluentDialogThemeService v2ThemeService)
+        : this(
+            themeService ?? throw new ArgumentNullException(nameof(themeService)),
+            v2ThemeService ?? throw new ArgumentNullException(nameof(v2ThemeService)),
+            null)
     {
-        _themeService = themeService ?? throw new ArgumentNullException(nameof(themeService));
-        _v2ThemeService = v2ThemeService ?? throw new ArgumentNullException(nameof(v2ThemeService));
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="MessageBoxService"/> class with theming and behavior options.
+    /// This is the constructor used by <see cref="ServiceCollectionExtensions.AddFluentDialogs"/>.
+    /// </summary>
+    /// <param name="themeService">The v1 theme service (legacy adapter).</param>
+    /// <param name="v2ThemeService">The v2 theme service.</param>
+    /// <param name="options">Library options (strings, sounds, owner dimming).</param>
+    public MessageBoxService(IMessageBoxThemeService? themeService, IFluentDialogThemeService? v2ThemeService, FluentDialogOptions? options)
+    {
+        _legacyThemeService = themeService;
+        _themeService = v2ThemeService;
+        _options = options ?? new FluentDialogOptions { Strings = DialogStrings.Default };
+    }
+
+    private DialogStrings Strings => _options.Strings;
+
+    /// <inheritdoc/>
+    public async Task<MessageBoxResult> ShowAsync(MessageBoxOptions options)
+    {
+        var result = await ShowExtendedAsync(options).ConfigureAwait(false);
+        return result.Result;
     }
 
     /// <inheritdoc/>
-    public Task<MessageBoxResult> ShowAsync(MessageBoxOptions options)
+    public Task<DialogResult> ShowExtendedAsync(MessageBoxOptions options)
     {
-        if (options == null)
-        {
-            throw new ArgumentNullException(nameof(options));
-        }
+        ArgumentNullException.ThrowIfNull(options);
 
         options.Validate();
 
-        return ShowDialogOnUiThreadAsync(options);
+        return RunOnUiThreadAsync(() => ShowDialogInternal(options));
     }
 
     /// <inheritdoc/>
-    public async Task<DialogResult> ShowExtendedAsync(MessageBoxOptions options)
-    {
-        if (options == null)
+    public Task<MessageBoxResult> InfoAsync(string message, string? title = null) =>
+        ShowAsync(new MessageBoxOptions
         {
-            throw new ArgumentNullException(nameof(options));
-        }
-
-        options.Validate();
-
-        return await ShowExtendedDialogOnUiThreadAsync(options);
-    }
-
-    /// <inheritdoc/>
-    public Task<MessageBoxResult> InfoAsync(string message, string? title = null)
-    {
-        var options = new MessageBoxOptions
-        {
-            Title = title ?? "Information",
+            Title = title ?? Strings.InformationTitle,
             Message = message,
             Icon = MessageBoxIcon.Info,
             Buttons = MessageBoxButtons.OK
-        };
-
-        return ShowAsync(options);
-    }
+        });
 
     /// <inheritdoc/>
-    public Task<MessageBoxResult> ConfirmAsync(string message, string? title = null)
-    {
-        var options = new MessageBoxOptions
+    public Task<MessageBoxResult> ConfirmAsync(string message, string? title = null) =>
+        ShowAsync(new MessageBoxOptions
         {
-            Title = title ?? "Confirm",
+            Title = title ?? Strings.ConfirmTitle,
             Message = message,
             Icon = MessageBoxIcon.Question,
             Buttons = MessageBoxButtons.YesNo
-        };
-
-        return ShowAsync(options);
-    }
+        });
 
     /// <inheritdoc/>
-    public Task<MessageBoxResult> ErrorAsync(string message, Exception? exception = null)
-    {
-        var options = new MessageBoxOptions
+    public Task<MessageBoxResult> ErrorAsync(string message, Exception? exception = null) =>
+        ShowAsync(new MessageBoxOptions
         {
-            Title = "Error",
+            Title = Strings.ErrorTitle,
             Message = message,
             Icon = MessageBoxIcon.Error,
             Buttons = MessageBoxButtons.OK,
             Exception = exception
-        };
-
-        return ShowAsync(options);
-    }
+        });
 
     /// <inheritdoc/>
-    public Task<MessageBoxResult> WarningAsync(string message, string? title = null)
-    {
-        var options = new MessageBoxOptions
+    public Task<MessageBoxResult> WarningAsync(string message, string? title = null) =>
+        ShowAsync(new MessageBoxOptions
         {
-            Title = title ?? "Warning",
+            Title = title ?? Strings.WarningTitle,
             Message = message,
             Icon = MessageBoxIcon.Warning,
             Buttons = MessageBoxButtons.OK
-        };
-
-        return ShowAsync(options);
-    }
+        });
 
     /// <inheritdoc/>
-    public Task<DialogResult> ConfirmWithCheckboxAsync(string message, string checkboxText, string? title = null)
-    {
-        var options = new MessageBoxOptions
+    public Task<DialogResult> ConfirmWithCheckboxAsync(string message, string checkboxText, string? title = null) =>
+        ShowExtendedAsync(new MessageBoxOptions
         {
-            Title = title ?? "Confirm",
+            Title = title ?? Strings.ConfirmTitle,
             Message = message,
             Icon = MessageBoxIcon.Question,
             Buttons = MessageBoxButtons.YesNo,
             CheckboxText = checkboxText
-        };
-
-        return ShowExtendedAsync(options);
-    }
+        });
 
     /// <inheritdoc/>
-    public Task<DialogResult> InputAsync(string message, string placeholder, string? defaultValue = null, string? title = null, bool isPassword = false)
-    {
-        var options = new MessageBoxOptions
+    public Task<DialogResult> InputAsync(string message, string placeholder, string? defaultValue = null, string? title = null, bool isPassword = false) =>
+        ShowExtendedAsync(new MessageBoxOptions
         {
-            Title = title ?? "Input",
+            Title = title ?? Strings.InputTitle,
             Message = message,
-            Icon = MessageBoxIcon.Question,
             Buttons = MessageBoxButtons.OKCancel,
             InputPlaceholder = placeholder,
             InputDefaultValue = defaultValue,
             InputIsPassword = isPassword
-        };
-
-        return ShowExtendedAsync(options);
-    }
+        });
 
     /// <inheritdoc/>
     public Task<DialogResult> SelectAsync<T>(string message, IEnumerable<T> items, string? displayMemberPath = null, int defaultIndex = 0, string? title = null)
     {
-        var options = new MessageBoxOptions
+        ArgumentNullException.ThrowIfNull(items);
+
+        return ShowExtendedAsync(new MessageBoxOptions
         {
-            Title = title ?? "Select",
+            Title = title ?? Strings.SelectTitle,
             Message = message,
-            Icon = MessageBoxIcon.Question,
             Buttons = MessageBoxButtons.OKCancel,
             SelectionItems = items.Cast<object>().ToList().AsReadOnly(),
             SelectionDisplayMemberPath = displayMemberPath,
             SelectionDefaultIndex = defaultIndex
-        };
-
-        return ShowExtendedAsync(options);
+        });
     }
 
     /// <inheritdoc/>
     public Task<DialogResult> DropdownAsync<T>(string message, IEnumerable<T> items, string? displayMemberPath = null, int defaultIndex = 0, string? title = null)
     {
-        var options = new MessageBoxOptions
+        ArgumentNullException.ThrowIfNull(items);
+
+        return ShowExtendedAsync(new MessageBoxOptions
         {
-            Title = title ?? "Select",
+            Title = title ?? Strings.SelectTitle,
             Message = message,
-            Icon = MessageBoxIcon.Question,
             Buttons = MessageBoxButtons.OKCancel,
             DropdownItems = items.Cast<object>().ToList().AsReadOnly(),
             DropdownDisplayMemberPath = displayMemberPath,
             DropdownDefaultIndex = defaultIndex
-        };
-
-        return ShowExtendedAsync(options);
+        });
     }
 
     /// <inheritdoc/>
-    public Task<DialogResult> LicenseAsync(string title, string message, string detailedText, bool requireScrollToBottom = true)
-    {
-        var options = new MessageBoxOptions
+    public Task<DialogResult> LicenseAsync(string title, string message, string detailedText, bool requireScrollToBottom = true) =>
+        ShowExtendedAsync(new MessageBoxOptions
         {
             Title = title,
             Message = message,
-            Icon = MessageBoxIcon.Info,
             Buttons = MessageBoxButtons.OKCancel,
             DetailedText = detailedText,
             RequireScrollToBottom = requireScrollToBottom,
             IsResizable = true,
-            Width = 560,
+            Width = 608,
             MinHeight = 400,
-            MaxHeight = 700
-        };
-
-        return ShowExtendedAsync(options);
-    }
+            MaxHeight = 760
+        });
 
     /// <inheritdoc/>
-    public Task<DialogResult> TimeoutAsync(string message, int timeoutSeconds, MessageBoxResult timeoutResult = MessageBoxResult.Cancel, string? title = null)
-    {
-        var options = new MessageBoxOptions
+    public Task<DialogResult> TimeoutAsync(string message, int timeoutSeconds, MessageBoxResult timeoutResult = MessageBoxResult.Cancel, string? title = null) =>
+        ShowExtendedAsync(new MessageBoxOptions
         {
-            Title = title ?? "Information",
+            Title = title ?? Strings.InformationTitle,
             Message = message,
             Icon = MessageBoxIcon.Info,
             Buttons = MessageBoxButtons.OK,
             TimeoutSeconds = timeoutSeconds,
             TimeoutResult = timeoutResult
-        };
-
-        return ShowExtendedAsync(options);
-    }
-
-    private Task<MessageBoxResult> ShowDialogOnUiThreadAsync(MessageBoxOptions options)
-    {
-        var dispatcher = Application.Current?.Dispatcher;
-
-        if (dispatcher == null)
-        {
-            throw new InvalidOperationException(
-                "Cannot show dialog: Application.Current is null. " +
-                "Ensure the WPF application is running before displaying dialogs.");
-        }
-
-        if (dispatcher.CheckAccess())
-        {
-            return Task.FromResult(ShowDialogInternal(options).Result);
-        }
-
-        var taskCompletionSource = new TaskCompletionSource<MessageBoxResult>();
-
-        dispatcher.BeginInvoke(
-            DispatcherPriority.Normal,
-            () =>
-            {
-                try
-                {
-                    var result = ShowDialogInternal(options);
-                    taskCompletionSource.SetResult(result.Result);
-                }
-                catch (Exception ex)
-                {
-                    taskCompletionSource.SetException(ex);
-                }
-            });
-
-        return taskCompletionSource.Task;
-    }
-
-    private Task<DialogResult> ShowExtendedDialogOnUiThreadAsync(MessageBoxOptions options)
-    {
-        var dispatcher = Application.Current?.Dispatcher;
-
-        if (dispatcher == null)
-        {
-            throw new InvalidOperationException(
-                "Cannot show dialog: Application.Current is null. " +
-                "Ensure the WPF application is running before displaying dialogs.");
-        }
-
-        if (dispatcher.CheckAccess())
-        {
-            return Task.FromResult(ShowDialogInternal(options));
-        }
-
-        var taskCompletionSource = new TaskCompletionSource<DialogResult>();
-
-        dispatcher.BeginInvoke(
-            DispatcherPriority.Normal,
-            () =>
-            {
-                try
-                {
-                    var result = ShowDialogInternal(options);
-                    taskCompletionSource.SetResult(result);
-                }
-                catch (Exception ex)
-                {
-                    taskCompletionSource.SetException(ex);
-                }
-            });
-
-        return taskCompletionSource.Task;
-    }
-
-    private DialogResult ShowDialogInternal(MessageBoxOptions options)
-    {
-        var viewModel = new MessageBoxViewModel();
-        viewModel.Initialize(options);
-
-        var window = new MessageBoxWindow
-        {
-            DataContext = viewModel
-        };
-
-        ApplyThemeToWindow(window);
-        SetWindowOwner(window, options.Owner);
-
-        window.ShowDialog();
-
-        return new DialogResult
-        {
-            Result = window.Result,
-            IsChecked = viewModel.IsCheckboxChecked,
-            InputText = viewModel.InputText,
-            SelectedItem = viewModel.SelectedItem,
-            SelectedIndex = viewModel.SelectedIndex,
-            DropdownSelectedItem = viewModel.DropdownSelectedItem,
-            DropdownSelectedIndex = viewModel.DropdownSelectedIndex,
-            TimedOut = viewModel.TimedOut
-        };
-    }
-
-    private void ApplyThemeToWindow(MessageBoxWindow window)
-    {
-        // v2 path: ensure theme is loaded at App level. Windows inherit via DynamicResource.
-        if (_v2ThemeService is not null)
-        {
-            _v2ThemeService.EnsureThemeLoaded();
-            return;
-        }
-
-        // v1 fallback: add theme dictionary directly to the window's resources
-        if (_themeService is not null)
-        {
-            var themeResources = MessageBoxThemeService.GetThemeResources(_themeService.CurrentTheme);
-            window.Resources.MergedDictionaries.Add(themeResources);
-        }
-    }
-
-    private static void SetWindowOwner(Window window, Window? ownerWindow)
-    {
-        if (ownerWindow != null)
-        {
-            window.Owner = ownerWindow;
-            return;
-        }
-
-        var activeWindow = GetActiveWindow();
-        if (activeWindow != null && activeWindow != window)
-        {
-            window.Owner = activeWindow;
-        }
-    }
-
-    private static Window? GetActiveWindow()
-    {
-        var application = Application.Current;
-        if (application == null)
-        {
-            return null;
-        }
-
-        var activeWindow = application.Windows
-            .OfType<Window>()
-            .FirstOrDefault(w => w.IsActive);
-
-        return activeWindow ?? application.MainWindow;
-    }
+        });
 
     /// <inheritdoc/>
     public Task<IProgressController> ShowProgressAsync(ProgressOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
 
-        return ShowProgressOnUiThreadAsync(options);
+        return RunOnUiThreadAsync<IProgressController>(() => ShowProgressInternal(options));
     }
 
     /// <inheritdoc/>
@@ -397,14 +225,14 @@ public sealed class MessageBoxService : IMessageBoxService
         ArgumentNullException.ThrowIfNull(options);
 
         var controller = await ShowProgressAsync(options);
-        var progress = new Progress<double>(value => controller.SetProgress(value));
 
         try
         {
-            return await operation(progress, controller.CancellationToken);
+            return await operation(new ControllerProgress(controller), controller.CancellationToken);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (controller.CancellationToken.IsCancellationRequested)
         {
+            // The user pressed Cancel. Other cancellations are real errors and propagate.
             return default;
         }
         finally
@@ -420,15 +248,14 @@ public sealed class MessageBoxService : IMessageBoxService
         ArgumentNullException.ThrowIfNull(options);
 
         var controller = await ShowProgressAsync(options);
-        var progress = new Progress<double>(value => controller.SetProgress(value));
 
         try
         {
-            await operation(progress, controller.CancellationToken);
+            await operation(new ControllerProgress(controller), controller.CancellationToken);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (controller.CancellationToken.IsCancellationRequested)
         {
-            // Operation was cancelled, which is expected
+            // The user pressed Cancel. Other cancellations are real errors and propagate.
         }
         finally
         {
@@ -436,70 +263,195 @@ public sealed class MessageBoxService : IMessageBoxService
         }
     }
 
-    private Task<IProgressController> ShowProgressOnUiThreadAsync(ProgressOptions options)
-    {
-        var dispatcher = Application.Current?.Dispatcher;
+    // ═══════════════ Internals ═══════════════
 
-        if (dispatcher == null)
-        {
-            throw new InvalidOperationException(
+    private static Task<T> RunOnUiThreadAsync<T>(Func<T> func)
+    {
+        var dispatcher = Application.Current?.Dispatcher
+            ?? throw new InvalidOperationException(
                 "Cannot show dialog: Application.Current is null. " +
                 "Ensure the WPF application is running before displaying dialogs.");
-        }
 
         if (dispatcher.CheckAccess())
         {
-            return Task.FromResult(ShowProgressInternal(options));
+            try
+            {
+                return Task.FromResult(func());
+            }
+            catch (Exception ex)
+            {
+                return Task.FromException<T>(ex);
+            }
         }
 
-        var taskCompletionSource = new TaskCompletionSource<IProgressController>();
+        return dispatcher.InvokeAsync(func, DispatcherPriority.Normal).Task;
+    }
 
-        dispatcher.BeginInvoke(
-            DispatcherPriority.Normal,
-            () =>
+    private void EnsureTheme()
+    {
+        if (_themeService != null)
+        {
+            _themeService.EnsureThemeLoaded();
+            return;
+        }
+
+        if (_legacyThemeService != null)
+        {
+            // v1 path: the v2 windows need the v2 resources, so drive the shared theme service
+            // with the legacy service's Light/Dark choice.
+            var fallback = ThemeBootstrap.Fallback;
+            fallback.EnsureThemeLoaded();
+            if (fallback.CurrentPreset != _legacyThemeService.CurrentTheme)
             {
-                try
-                {
-                    var controller = ShowProgressInternal(options);
-                    taskCompletionSource.SetResult(controller);
-                }
-                catch (Exception ex)
-                {
-                    taskCompletionSource.SetException(ex);
-                }
-            });
+                fallback.ApplyPreset(_legacyThemeService.CurrentTheme);
+            }
 
-        return taskCompletionSource.Task;
+            return;
+        }
+
+        ThemeBootstrap.Ensure(null);
+    }
+
+    private DialogResult ShowDialogInternal(MessageBoxOptions options)
+    {
+        EnsureTheme();
+
+        var viewModel = new MessageBoxViewModel();
+        viewModel.Initialize(options, Strings);
+
+        // Already cancelled: report the dismiss result without flashing a window.
+        if (options.CancellationToken.IsCancellationRequested)
+        {
+            viewModel.StopTimeoutTimer();
+            return new DialogResult { Result = viewModel.GetDismissResult(), WasCancelled = true };
+        }
+
+        var window = new MessageBoxWindow { DataContext = viewModel };
+        var owner = ResolveOwner(options.Owner, window);
+        ApplyOwner(window, owner);
+
+        var wasCancelled = false;
+        using var registration = options.CancellationToken.CanBeCanceled
+            ? options.CancellationToken.Register(() => window.Dispatcher.BeginInvoke(() =>
+            {
+                wasCancelled = true;
+                viewModel.RequestCancel();
+            }))
+            : default;
+
+        using var overlay = OwnerOverlay.Attach(owner, options.DimOwner ?? _options.DimOwnerWindow, block: false);
+
+        if (options.PlaySound ?? _options.PlaySounds)
+        {
+            PlaySound(options.Icon);
+        }
+
+        window.ShowDialog();
+
+        return new DialogResult
+        {
+            Result = window.Result,
+            IsChecked = viewModel.IsCheckboxChecked,
+            InputText = viewModel.InputText,
+            SelectedItem = viewModel.SelectedItem,
+            SelectedIndex = viewModel.SelectedIndex,
+            DropdownSelectedItem = viewModel.DropdownSelectedItem,
+            DropdownSelectedIndex = viewModel.DropdownSelectedIndex,
+            TimedOut = viewModel.TimedOut,
+            WasCancelled = wasCancelled,
+            ClickedButton = viewModel.ClickedButton?.Definition
+        };
     }
 
     private IProgressController ShowProgressInternal(ProgressOptions options)
     {
+        EnsureTheme();
+
         var window = new ProgressWindow();
-        window.Initialize(options);
+        window.Initialize(options, Strings);
 
-        ApplyThemeToProgressWindow(window);
-        SetWindowOwner(window, options.Owner);
+        var owner = ResolveOwner(options.Owner, window);
+        ApplyOwner(window, owner);
+        window.AttachOwnerOverlay(dim: _options.DimOwnerWindow && options.BlockOwner, block: options.BlockOwner);
 
-        // Show non-modal so we can return control
+        // Non-modal so the caller keeps control and can report progress.
         window.Show();
 
         return window;
     }
 
-    private void ApplyThemeToProgressWindow(ProgressWindow window)
+    private static void ApplyOwner(Window window, Window? owner)
     {
-        // v2 path: ensure theme is loaded at App level
-        if (_v2ThemeService is not null)
+        if (owner != null)
         {
-            _v2ThemeService.EnsureThemeLoaded();
-            return;
+            window.Owner = owner;
+        }
+        else
+        {
+            // Without an owner the dialog must be reachable from the taskbar and start centered.
+            window.ShowInTaskbar = true;
+            window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        }
+    }
+
+    private static Window? ResolveOwner(Window? requested, Window dialog)
+    {
+        static bool IsUsable(Window? w, Window dialog) =>
+            w != null && w != dialog && w.IsLoaded && w.IsVisible && w is not ToastContainerWindow;
+
+        if (IsUsable(requested, dialog))
+        {
+            return requested;
         }
 
-        // v1 fallback
-        if (_themeService is not null)
+        var application = Application.Current;
+        if (application == null)
         {
-            var themeResources = MessageBoxThemeService.GetThemeResources(_themeService.CurrentTheme);
-            window.Resources.MergedDictionaries.Add(themeResources);
+            return null;
         }
+
+        var active = application.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive && IsUsable(w, dialog));
+        if (active != null)
+        {
+            return active;
+        }
+
+        return IsUsable(application.MainWindow, dialog) ? application.MainWindow : null;
+    }
+
+    private static void PlaySound(MessageBoxIcon icon)
+    {
+        try
+        {
+            switch (icon)
+            {
+                case MessageBoxIcon.Error:
+                    SystemSounds.Hand.Play();
+                    break;
+                case MessageBoxIcon.Warning:
+                    SystemSounds.Exclamation.Play();
+                    break;
+                case MessageBoxIcon.Question:
+                    SystemSounds.Question.Play();
+                    break;
+                case MessageBoxIcon.Info:
+                case MessageBoxIcon.Success:
+                    SystemSounds.Asterisk.Play();
+                    break;
+            }
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or PlatformNotSupportedException)
+        {
+            // Sound is a nicety; never fail a dialog because of it.
+        }
+    }
+
+    /// <summary>
+    /// Forwards progress reports straight to the controller (thread-safe), avoiding
+    /// <see cref="Progress{T}"/>'s dependency on the caller's synchronization context.
+    /// </summary>
+    private sealed class ControllerProgress(IProgressController controller) : IProgress<double>
+    {
+        public void Report(double value) => controller.SetProgress(value);
     }
 }

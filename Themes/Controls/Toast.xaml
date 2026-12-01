@@ -2,65 +2,75 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!--
-        ═══════════════════════════════════════════════════════════════
-        TOAST STYLES — FluentDialogs.Wpf v2.0
-        ═══════════════════════════════════════════════════════════════
-        
-        Styles for toast notification UI elements.
-        Fixes v1 bug: hardcoded #20000000 close button hover.
+        TOAST STYLES — Fluent 2 notification card
+
+        Status icon · title + message · optional action · close.
+        A 2px countdown line along the bottom edge drains while the toast is
+        visible and pauses while the pointer is over it.
     -->
 
-    <!-- ═══════ Toast Border (Outer Container) ═══════ -->
+    <!-- Toast card -->
     <Style x:Key="FDToastBorderStyle" TargetType="{x:Type Border}">
         <Setter Property="Background" Value="{DynamicResource FDBrushSurfacePrimary}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource FDBrushBorderDefault}"/>
         <Setter Property="BorderThickness" Value="{DynamicResource FDBorderThicknessDefault}"/>
         <Setter Property="CornerRadius" Value="{DynamicResource FDRadiusMd}"/>
-        <Setter Property="Margin" Value="{DynamicResource FDSpacingToastMargin}"/>
-        <Setter Property="Padding" Value="{DynamicResource FDSpacingToastPadding}"/>
+        <Setter Property="SnapsToDevicePixels" Value="True"/>
     </Style>
 
-    <!-- ═══════ Toast Title Text ═══════ -->
+    <!-- Toast title -->
     <Style x:Key="FDToastTitleStyle" TargetType="{x:Type TextBlock}">
         <Setter Property="FontWeight" Value="{DynamicResource FDTypeWeightSemiBold}"/>
-        <Setter Property="FontSize" Value="{DynamicResource FDTypeSizeSm}"/>
+        <Setter Property="FontSize" Value="{DynamicResource FDTypeSizeMd}"/>
         <Setter Property="FontFamily" Value="{DynamicResource FDTypeFontFamily}"/>
         <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="LineHeight" Value="{DynamicResource FDTypeLineHeightMd}"/>
     </Style>
 
-    <!-- ═══════ Toast Message Text ═══════ -->
+    <!-- Toast message -->
     <Style x:Key="FDToastMessageStyle" TargetType="{x:Type TextBlock}">
-        <Setter Property="FontSize" Value="{DynamicResource FDTypeSizeSm}"/>
+        <Setter Property="FontSize" Value="{DynamicResource FDTypeSizeMd}"/>
         <Setter Property="FontFamily" Value="{DynamicResource FDTypeFontFamily}"/>
         <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfaceSecondary}"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="LineHeight" Value="{DynamicResource FDTypeLineHeightMd}"/>
     </Style>
 
-    <!-- ═══════ Toast Close Button ═══════ -->
+    <!-- Toast close button -->
     <Style x:Key="FDToastCloseButtonStyle" TargetType="{x:Type Button}">
-        <Setter Property="Width" Value="20"/>
-        <Setter Property="Height" Value="20"/>
-        <Setter Property="Padding" Value="0"/>
+        <Setter Property="Width" Value="{DynamicResource FDSizeToastCloseSize}"/>
+        <Setter Property="Height" Value="{DynamicResource FDSizeToastCloseSize}"/>
         <Setter Property="VerticalAlignment" Value="Top"/>
         <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="BorderThickness" Value="0"/>
-        <Setter Property="Content" Value="x"/>
-        <Setter Property="FontSize" Value="{DynamicResource FDTypeSizeLg}"/>
         <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfaceSecondary}"/>
+        <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="ToolTip" Value="Dismiss"/>
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FDFocusVisualStyle}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type Button}">
                     <Border x:Name="border"
                             Background="{TemplateBinding Background}"
-                            CornerRadius="10">
-                        <ContentPresenter HorizontalAlignment="Center"
-                                          VerticalAlignment="Center"/>
+                            CornerRadius="{DynamicResource FDRadiusSm}">
+                        <Path Data="M0,0 L10,10 M10,0 L0,10"
+                              Width="9" Height="9"
+                              Stretch="Fill"
+                              StrokeThickness="1.2"
+                              StrokeStartLineCap="Round"
+                              StrokeEndLineCap="Round"
+                              Stroke="{TemplateBinding Foreground}"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="border" Property="Background" Value="{DynamicResource FDBrushSurfaceOverlay}"/>
+                            <Setter TargetName="border" Property="Background" Value="{DynamicResource FDBrushCloseHover}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="border" Property="Background" Value="{DynamicResource FDBrushClosePressed}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -68,8 +78,7 @@
         </Setter>
     </Style>
 
-    <!-- ═══════════════ v1 Backward-Compatible Brush Aliases ═══════════════ -->
-    <!--  v1 ToastControl.xaml used these key names directly  -->
+    <!-- v1 backward-compatible brush aliases -->
     <SolidColorBrush x:Key="ToastBackground"
                      Color="{DynamicResource FDSemSurfacePrimary}"/>
     <SolidColorBrush x:Key="ToastForeground"

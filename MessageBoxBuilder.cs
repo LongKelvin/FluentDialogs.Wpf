@@ -47,6 +47,29 @@ public sealed class MessageBoxBuilder
     private string? _dropdownDisplayMemberPath;
     private int _dropdownDefaultIndex = -1;
     private bool _isResizable;
+    private Exception? _exception;
+    private Geometry? _iconContent;
+    private string? _hyperlinkText;
+    private string? _hyperlinkUrl;
+    private int _timeoutSeconds;
+    private MessageBoxResult _timeoutResult = MessageBoxResult.Cancel;
+    private string? _detailedText;
+    private bool _requireScrollToBottom;
+    private IReadOnlyList<object>? _selectionItems;
+    private string? _selectionDisplayMemberPath;
+    private int _selectionDefaultIndex = -1;
+    private bool _inputIsRequired;
+    private Func<string, string?>? _inputValidator;
+    private int _inputMaxLength;
+    private bool _inputIsMultiline;
+    private double? _minWidth;
+    private double? _minHeight;
+    private double? _maxWidth;
+    private double? _maxHeight;
+    private bool _showCloseButton = true;
+    private CancellationToken _cancellationToken;
+    private bool? _playSound;
+    private bool? _dimOwner;
 
     private Action? _onYes;
     private Action? _onNo;
@@ -225,6 +248,185 @@ public sealed class MessageBoxBuilder
     }
 
     /// <summary>
+    /// Shows an exception with expandable details and a copy button.
+    /// </summary>
+    /// <param name="exception">The exception to display.</param>
+    /// <returns>The builder for chaining.</returns>
+    public MessageBoxBuilder WithException(Exception exception)
+    {
+        _exception = exception;
+        return this;
+    }
+
+    /// <summary>
+    /// Replaces the built-in icon with a custom geometry, drawn in the accent color.
+    /// </summary>
+    /// <param name="geometry">The icon geometry.</param>
+    /// <returns>The builder for chaining.</returns>
+    public MessageBoxBuilder WithIconContent(Geometry geometry)
+    {
+        _iconContent = geometry;
+        return this;
+    }
+
+    /// <summary>
+    /// Adds a link under the message. Only http, https and mailto links are opened.
+    /// </summary>
+    /// <param name="text">The link text.</param>
+    /// <param name="url">The link target.</param>
+    /// <returns>The builder for chaining.</returns>
+    public MessageBoxBuilder WithHyperlink(string text, string url)
+    {
+        _hyperlinkText = text;
+        _hyperlinkUrl = url;
+        return this;
+    }
+
+    /// <summary>
+    /// Closes the dialog automatically after <paramref name="seconds"/>, showing a countdown.
+    /// </summary>
+    /// <param name="seconds">Seconds before the dialog closes.</param>
+    /// <param name="timeoutResult">The result returned when the time runs out.</param>
+    /// <returns>The builder for chaining.</returns>
+    public MessageBoxBuilder WithTimeout(int seconds, MessageBoxResult timeoutResult = MessageBoxResult.Cancel)
+    {
+        _timeoutSeconds = seconds;
+        _timeoutResult = timeoutResult;
+        return this;
+    }
+
+    /// <summary>
+    /// Shows long text (license, disclaimer, release notes) in a scrollable panel.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="requireScrollToBottom">Keeps OK/Yes disabled until the reader reaches the end.</param>
+    /// <returns>The builder for chaining.</returns>
+    public MessageBoxBuilder WithDetailedText(string text, bool requireScrollToBottom = false)
+    {
+        _detailedText = text;
+        _requireScrollToBottom = requireScrollToBottom;
+        return this;
+    }
+
+    /// <summary>
+    /// Shows a list the user picks one item from.
+    /// </summary>
+    /// <typeparam name="T">The item type.</typeparam>
+    /// <param name="items">The items.</param>
+    /// <param name="displayMemberPath">The property to display for complex objects.</param>
+    /// <param name="defaultIndex">The initially selected index.</param>
+    /// <returns>The builder for chaining.</returns>
+    public MessageBoxBuilder WithSelection<T>(IEnumerable<T> items, string? displayMemberPath = null, int defaultIndex = 0)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        _selectionItems = items.Cast<object>().ToList().AsReadOnly();
+        _selectionDisplayMemberPath = displayMemberPath;
+        _selectionDefaultIndex = defaultIndex;
+        return this;
+    }
+
+    /// <summary>
+    /// Validates the input before the dialog can be accepted. Return <c>null</c> when the value is
+    /// valid, or a message telling the user how to fix it.
+    /// </summary>
+    /// <param name="validator">The validator.</param>
+    /// <param name="isRequired">Also rejects empty input.</param>
+    /// <returns>The builder for chaining.</returns>
+    /// <example>
+    /// <code>
+    /// .WithInput("name@example.com")
+    /// .WithInputValidation(text => text.Contains('@') ? null : "Enter an email address, like name@example.com.")
+    /// </code>
+    /// </example>
+    public MessageBoxBuilder WithInputValidation(Func<string, string?>? validator, bool isRequired = false)
+    {
+        _inputValidator = validator;
+        _inputIsRequired = isRequired;
+        return this;
+    }
+
+    /// <summary>
+    /// Requires the input to contain text before the dialog can be accepted.
+    /// </summary>
+    /// <param name="isRequired">Whether input is required.</param>
+    /// <returns>The builder for chaining.</returns>
+    public MessageBoxBuilder WithRequiredInput(bool isRequired = true)
+    {
+        _inputIsRequired = isRequired;
+        return this;
+    }
+
+    /// <summary>
+    /// Configures the input as a multi-line text area and/or limits its length.
+    /// </summary>
+    /// <param name="multiline">Whether Enter inserts a new line.</param>
+    /// <param name="maxLength">Maximum number of characters (0 = no limit).</param>
+    /// <returns>The builder for chaining.</returns>
+    public MessageBoxBuilder WithInputOptions(bool multiline = false, int maxLength = 0)
+    {
+        _inputIsMultiline = multiline;
+        _inputMaxLength = maxLength;
+        return this;
+    }
+
+    /// <summary>
+    /// Sets size limits for the dialog window.
+    /// </summary>
+    /// <returns>The builder for chaining.</returns>
+    public MessageBoxBuilder WithSizeLimits(double? minWidth = null, double? minHeight = null, double? maxWidth = null, double? maxHeight = null)
+    {
+        _minWidth = minWidth;
+        _minHeight = minHeight;
+        _maxWidth = maxWidth;
+        _maxHeight = maxHeight;
+        return this;
+    }
+
+    /// <summary>
+    /// Shows or hides the close (X) button in the header.
+    /// </summary>
+    /// <param name="show">Whether to show the close button.</param>
+    /// <returns>The builder for chaining.</returns>
+    public MessageBoxBuilder WithCloseButton(bool show = true)
+    {
+        _showCloseButton = show;
+        return this;
+    }
+
+    /// <summary>
+    /// Closes the dialog when <paramref name="cancellationToken"/> is cancelled.
+    /// </summary>
+    /// <param name="cancellationToken">The token.</param>
+    /// <returns>The builder for chaining.</returns>
+    public MessageBoxBuilder WithCancellation(CancellationToken cancellationToken)
+    {
+        _cancellationToken = cancellationToken;
+        return this;
+    }
+
+    /// <summary>
+    /// Turns the system sound on or off for this dialog.
+    /// </summary>
+    /// <param name="playSound">Whether to play the sound.</param>
+    /// <returns>The builder for chaining.</returns>
+    public MessageBoxBuilder WithSound(bool playSound)
+    {
+        _playSound = playSound;
+        return this;
+    }
+
+    /// <summary>
+    /// Turns owner-window dimming on or off for this dialog.
+    /// </summary>
+    /// <param name="dim">Whether to dim the owner window.</param>
+    /// <returns>The builder for chaining.</returns>
+    public MessageBoxBuilder WithOwnerDimming(bool dim)
+    {
+        _dimOwner = dim;
+        return this;
+    }
+
+    /// <summary>
     /// Registers a callback for when the user clicks Yes.
     /// </summary>
     /// <param name="action">The action to execute.</param>
@@ -317,10 +519,11 @@ public sealed class MessageBoxBuilder
     /// <returns>The configured options.</returns>
     public MessageBoxOptions BuildOptions()
     {
-        // Default to OK button if none specified
-        if (!_buttons.HasValue && (_customButtons == null || _customButtons.Count == 0))
+        // Default to an OK button when none is specified (without mutating the builder).
+        var buttons = _buttons;
+        if (!buttons.HasValue && (_customButtons == null || _customButtons.Count == 0))
         {
-            _buttons = MessageBoxButtons.OK;
+            buttons = MessageBoxButtons.OK;
         }
 
         return new MessageBoxOptions
@@ -328,8 +531,8 @@ public sealed class MessageBoxBuilder
             Title = _title,
             Message = _message,
             Icon = _icon,
-            Buttons = _buttons,
-            CustomButtons = _customButtons?.AsReadOnly(),
+            Buttons = buttons,
+            CustomButtons = _customButtons?.ToList().AsReadOnly(),
             Owner = _owner,
             Content = _content,
             CheckboxText = _checkboxText,
@@ -343,7 +546,30 @@ public sealed class MessageBoxBuilder
             DropdownItems = _dropdownItems,
             DropdownDisplayMemberPath = _dropdownDisplayMemberPath,
             DropdownDefaultIndex = _dropdownDefaultIndex,
-            IsResizable = _isResizable
+            IsResizable = _isResizable,
+            Exception = _exception,
+            IconContent = _iconContent,
+            HyperlinkText = _hyperlinkText,
+            HyperlinkUrl = _hyperlinkUrl,
+            TimeoutSeconds = _timeoutSeconds,
+            TimeoutResult = _timeoutResult,
+            DetailedText = _detailedText,
+            RequireScrollToBottom = _requireScrollToBottom,
+            SelectionItems = _selectionItems,
+            SelectionDisplayMemberPath = _selectionDisplayMemberPath,
+            SelectionDefaultIndex = _selectionDefaultIndex,
+            InputIsRequired = _inputIsRequired,
+            InputValidator = _inputValidator,
+            InputMaxLength = _inputMaxLength,
+            InputIsMultiline = _inputIsMultiline,
+            MinWidth = _minWidth,
+            MinHeight = _minHeight,
+            MaxWidth = _maxWidth,
+            MaxHeight = _maxHeight,
+            ShowCloseButton = _showCloseButton,
+            CancellationToken = _cancellationToken,
+            PlaySound = _playSound,
+            DimOwner = _dimOwner
         };
     }
 }

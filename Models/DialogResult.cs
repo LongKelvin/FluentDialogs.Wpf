@@ -54,6 +54,19 @@ public class DialogResult
     public bool TimedOut { get; init; }
 
     /// <summary>
+    /// Gets a value indicating whether the dialog was closed through
+    /// <see cref="MessageBoxOptions.CancellationToken"/> rather than by the user.
+    /// </summary>
+    public bool WasCancelled { get; init; }
+
+    /// <summary>
+    /// Gets the definition of the button the user clicked, or <c>null</c> when the dialog
+    /// closed another way (close button, Escape, timeout or cancellation). Useful with custom
+    /// buttons that share the same <see cref="MessageBoxResult"/>.
+    /// </summary>
+    public MessageBoxButtonDefinition? ClickedButton { get; init; }
+
+    /// <summary>
     /// Creates a DialogResult from a simple MessageBoxResult.
     /// </summary>
     /// <param name="result">The message box result.</param>

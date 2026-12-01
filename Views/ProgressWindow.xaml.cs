@@ -1,20 +1,38 @@
 using System.ComponentModel;
+using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Windows;
+using System.Windows.Input;
+using System.Windows.Media.Animation;
 using FluentDialogs.Models;
+using FluentDialogs.Services;
 
 namespace FluentDialogs.Views;
 
 /// <summary>
 /// Progress dialog window that displays operation progress with optional cancellation.
 /// </summary>
+/// <remarks>
+/// All <see cref="IProgressController"/> members are thread-safe and never block the caller:
+/// updates from background threads are posted to the UI thread.
+/// </remarks>
 public partial class ProgressWindow : Window, IProgressController, INotifyPropertyChanged
 {
+    // The token source is intentionally never disposed: callers may keep the token after the
+    // window closes, and a CancellationTokenSource without timers holds no unmanaged resources.
     private readonly CancellationTokenSource _cancellationTokenSource = new();
+    private readonly TaskCompletionSource _closedTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private DialogStrings _strings = DialogStrings.Default;
+    private OwnerOverlay? _ownerOverlay;
+    private string _dialogTitle = string.Empty;
     private string _message = string.Empty;
+    private string? _detail;
+    private string _cancelText = "Cancel";
     private double _progress;
     private bool _isIndeterminate = true;
     private bool _showPercentage = true;
     private bool _isCancellable = true;
+    private bool _closeAllowed;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ProgressWindow"/> class.
@@ -23,105 +41,118 @@ public partial class ProgressWindow : Window, IProgressController, INotifyProper
     {
         InitializeComponent();
         DataContext = this;
+        Loaded += OnLoaded;
     }
 
-    /// <summary>
-    /// Occurs when a property value changes.
-    /// </summary>
+    /// <summary>Occurs when a property value changes.</summary>
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    /// <summary>
-    /// Gets or sets the message displayed in the dialog.
-    /// </summary>
-    public string Message
+    /// <summary>Gets or sets the dialog title.</summary>
+    public string DialogTitle
     {
-        get => _message;
+        get => _dialogTitle;
         set
         {
-            if (_message != value)
+            if (SetField(ref _dialogTitle, value ?? string.Empty))
             {
-                _message = value;
-                OnPropertyChanged(nameof(Message));
+                Title = _dialogTitle;
             }
         }
     }
 
-    /// <summary>
-    /// Gets or sets the current progress value (0-100).
-    /// </summary>
+    /// <summary>Gets or sets the message displayed in the dialog.</summary>
+    public string Message
+    {
+        get => _message;
+        set => SetField(ref _message, value ?? string.Empty);
+    }
+
+    /// <summary>Gets or sets the secondary line under the progress bar.</summary>
+    public string? Detail
+    {
+        get => _detail;
+        set
+        {
+            if (SetField(ref _detail, value))
+            {
+                OnPropertyChanged(nameof(DetailVisibility));
+            }
+        }
+    }
+
+    /// <summary>Gets the visibility of the detail line.</summary>
+    public Visibility DetailVisibility => string.IsNullOrEmpty(_detail) ? Visibility.Collapsed : Visibility.Visible;
+
+    /// <summary>Gets or sets the current progress value (0-100).</summary>
     public double Progress
     {
         get => _progress;
         set
         {
-            if (Math.Abs(_progress - value) > 0.01)
+            var clamped = double.IsNaN(value) ? 0 : Math.Clamp(value, 0, 100);
+            if (Math.Abs(_progress - clamped) > 0.01)
             {
-                _progress = Math.Clamp(value, 0, 100);
-                OnPropertyChanged(nameof(Progress));
+                _progress = clamped;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(PercentageText));
             }
         }
     }
 
-    /// <summary>
-    /// Gets or sets a value indicating whether the progress is indeterminate.
-    /// </summary>
+    /// <summary>Gets the formatted percentage.</summary>
+    public string PercentageText => string.Create(CultureInfo.CurrentCulture, $"{_progress:F0}%");
+
+    /// <summary>Gets or sets a value indicating whether the progress is indeterminate.</summary>
     public bool IsIndeterminate
     {
         get => _isIndeterminate;
         set
         {
-            if (_isIndeterminate != value)
+            if (SetField(ref _isIndeterminate, value))
             {
-                _isIndeterminate = value;
-                OnPropertyChanged(nameof(IsIndeterminate));
                 OnPropertyChanged(nameof(PercentageVisibility));
             }
         }
     }
 
-    /// <summary>
-    /// Gets or sets a value indicating whether to show the percentage text.
-    /// </summary>
+    /// <summary>Gets or sets a value indicating whether to show the percentage text.</summary>
     public bool ShowPercentage
     {
         get => _showPercentage;
         set
         {
-            if (_showPercentage != value)
+            if (SetField(ref _showPercentage, value))
             {
-                _showPercentage = value;
-                OnPropertyChanged(nameof(ShowPercentage));
                 OnPropertyChanged(nameof(PercentageVisibility));
             }
         }
     }
 
-    /// <summary>
-    /// Gets or sets a value indicating whether the operation can be cancelled.
-    /// </summary>
+    /// <summary>Gets or sets a value indicating whether the operation can be cancelled.</summary>
     public bool IsCancellable
     {
         get => _isCancellable;
         set
         {
-            if (_isCancellable != value)
+            if (SetField(ref _isCancellable, value))
             {
-                _isCancellable = value;
-                OnPropertyChanged(nameof(IsCancellable));
                 OnPropertyChanged(nameof(CancelButtonVisibility));
             }
         }
     }
 
-    /// <summary>
-    /// Gets the visibility of the percentage text.
-    /// </summary>
+    /// <summary>Gets the cancel button text.</summary>
+    public string CancelText
+    {
+        get => _cancelText;
+        private set => SetField(ref _cancelText, value);
+    }
+
+    /// <summary>Gets the visibility of the percentage text.</summary>
     public Visibility PercentageVisibility =>
         !IsIndeterminate && ShowPercentage ? Visibility.Visible : Visibility.Collapsed;
 
-    /// <summary>
-    /// Gets the visibility of the cancel button.
-    /// </summary>
+    /// <summary>Gets the visibility of the cancel button.</summary>
     public Visibility CancelButtonVisibility =>
         IsCancellable ? Visibility.Visible : Visibility.Collapsed;
 
@@ -131,71 +162,67 @@ public partial class ProgressWindow : Window, IProgressController, INotifyProper
     /// <inheritdoc/>
     public CancellationToken CancellationToken => _cancellationTokenSource.Token;
 
+    /// <summary>Gets a task that completes when the window has closed.</summary>
+    internal Task ClosedTask => _closedTcs.Task;
+
     /// <inheritdoc/>
-    void IProgressController.SetProgress(double value)
+    void IProgressController.SetProgress(double value) => Post(() => Progress = value);
+
+    /// <inheritdoc/>
+    void IProgressController.SetMessage(string message) => Post(() => Message = message);
+
+    /// <inheritdoc/>
+    void IProgressController.SetIndeterminate(bool isIndeterminate) => Post(() => IsIndeterminate = isIndeterminate);
+
+    /// <inheritdoc/>
+    void IProgressController.SetDetail(string? detail) => Post(() => Detail = detail);
+
+    /// <inheritdoc/>
+    void IProgressController.Report(double value, string? message)
     {
-        if (Dispatcher.CheckAccess())
+        Post(() =>
         {
             Progress = value;
-        }
-        else
-        {
-            Dispatcher.Invoke(() => Progress = value);
-        }
-    }
-
-    /// <inheritdoc/>
-    void IProgressController.SetMessage(string message)
-    {
-        if (Dispatcher.CheckAccess())
-        {
-            Message = message;
-        }
-        else
-        {
-            Dispatcher.Invoke(() => Message = message);
-        }
-    }
-
-    /// <inheritdoc/>
-    void IProgressController.SetIndeterminate(bool isIndeterminate)
-    {
-        if (Dispatcher.CheckAccess())
-        {
-            IsIndeterminate = isIndeterminate;
-        }
-        else
-        {
-            Dispatcher.Invoke(() => IsIndeterminate = isIndeterminate);
-        }
+            if (message != null)
+            {
+                Message = message;
+            }
+        });
     }
 
     /// <inheritdoc/>
     Task IProgressController.CloseAsync()
     {
-        if (Dispatcher.CheckAccess())
+        if (_closedTcs.Task.IsCompleted || Dispatcher.HasShutdownStarted)
         {
-            Close();
             return Task.CompletedTask;
         }
 
-        var tcs = new TaskCompletionSource();
-        Dispatcher.Invoke(() =>
+        if (Dispatcher.CheckAccess())
         {
-            Close();
-            tcs.SetResult();
-        });
-        return tcs.Task;
+            CloseInternal();
+        }
+        else
+        {
+            Dispatcher.BeginInvoke(CloseInternal);
+        }
+
+        return _closedTcs.Task;
     }
 
     /// <summary>
     /// Initializes the window with the specified options.
     /// </summary>
     /// <param name="options">The progress options.</param>
-    internal void Initialize(ProgressOptions options)
+    /// <param name="strings">Text resources; <see cref="DialogStrings.Default"/> when null.</param>
+    internal void Initialize(ProgressOptions options, DialogStrings? strings = null)
     {
-        Title = options.Title;
+        _strings = strings ?? DialogStrings.Default;
+        CancelText = _strings.Cancel;
+
+        DialogTitle = string.IsNullOrEmpty(options.Title) ? _strings.ProgressTitle : options.Title;
         Message = options.Message;
+        Detail = options.Detail;
         IsIndeterminate = options.IsIndeterminate;
         IsCancellable = options.IsCancellable;
         ShowPercentage = options.ShowPercentage;
@@ -203,31 +230,139 @@ public partial class ProgressWindow : Window, IProgressController, INotifyProper
 
         if (options.Width.HasValue)
         {
-            Width = options.Width.Value;
-            SizeToContent = SizeToContent.Height;
+            // Width is the visible card width; add the transparent shadow margin.
+            Width = options.Width.Value + Root.Margin.Left + Root.Margin.Right;
         }
     }
 
-    private void CancelButton_Click(object sender, RoutedEventArgs e)
+    /// <summary>
+    /// Dims and/or disables the owner window until this window closes.
+    /// </summary>
+    internal void AttachOwnerOverlay(bool dim, bool block)
     {
+        _ownerOverlay = OwnerOverlay.Attach(Owner, dim, block);
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        if (MessageBoxWindow.AnimationsEnabled)
+        {
+            Root.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(167)));
+        }
+
+        if (IsCancellable)
+        {
+            CancelButton.Focus();
+        }
+    }
+
+    private void Post(Action action)
+    {
+        if (Dispatcher.CheckAccess())
+        {
+            action();
+        }
+        else if (!Dispatcher.HasShutdownStarted)
+        {
+            Dispatcher.BeginInvoke(action);
+        }
+    }
+
+    private void CloseInternal()
+    {
+        if (_closedTcs.Task.IsCompleted)
+        {
+            return;
+        }
+
+        _closeAllowed = true;
+
+        if (IsLoaded || IsVisible)
+        {
+            Close();
+        }
+        else
+        {
+            _ownerOverlay?.Dispose();
+            _closedTcs.TrySetResult();
+        }
+    }
+
+    private void RequestCancel()
+    {
+        if (!IsCancellable || _cancellationTokenSource.IsCancellationRequested)
+        {
+            return;
+        }
+
         _cancellationTokenSource.Cancel();
         CancelButton.IsEnabled = false;
-        CancelButton.Content = "Cancelling...";
+        CancelText = _strings.Cancelling;
+    }
+
+    private void CancelButton_Click(object sender, RoutedEventArgs e) => RequestCancel();
+
+    private void Header_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ButtonState == MouseButtonState.Pressed)
+        {
+            try
+            {
+                DragMove();
+            }
+            catch (InvalidOperationException)
+            {
+                // Mouse released before DragMove started.
+            }
+        }
+    }
+
+    /// <inheritdoc/>
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        // The operation owns the window's lifetime. Alt+F4 asks to cancel instead of closing.
+        if (!_closeAllowed && !Dispatcher.HasShutdownStarted)
+        {
+            e.Cancel = true;
+            RequestCancel();
+            return;
+        }
+
+        base.OnClosing(e);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnClosed(EventArgs e)
+    {
+        _ownerOverlay?.Dispose();
+        _ownerOverlay = null;
+
+        // Re-activate the owner so focus doesn't jump to another application.
+        Owner?.Activate();
+
+        Loaded -= OnLoaded;
+        base.OnClosed(e);
+        _closedTcs.TrySetResult();
     }
 
     /// <summary>
     /// Raises the <see cref="PropertyChanged"/> event.
     /// </summary>
     /// <param name="propertyName">The name of the property that changed.</param>
-    protected virtual void OnPropertyChanged(string propertyName)
+    protected virtual void OnPropertyChanged([CallerMemberName] string? propertyName = null)
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 
-    /// <inheritdoc/>
-    protected override void OnClosing(CancelEventArgs e)
+    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
     {
-        _cancellationTokenSource.Dispose();
-        base.OnClosing(e);
+        if (EqualityComparer<T>.Default.Equals(field, value))
+        {
+            return false;
+        }
+
+        field = value;
+        OnPropertyChanged(propertyName);
+        return true;
     }
 }

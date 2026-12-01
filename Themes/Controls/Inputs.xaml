@@ -2,140 +2,19 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!--
-        ═══════════════════════════════════════════════════════════════
-        INPUT CONTROL STYLES — FluentDialogs.Wpf v2.0
-        ═══════════════════════════════════════════════════════════════
-        
-        Styles for TextBox, PasswordBox, ListBox used inside dialogs.
-        All via FDBrush* tokens. Replaces v1 inline styles that
-        referenced ButtonBackgroundBrush / ButtonBorderBrush.
+        INPUT CONTROL STYLES — Fluent 2
+
+        TextBox, PasswordBox, ListBox, ComboBox and CheckBox used inside dialogs.
+        Text fields use the Fluent bottom stroke that turns accent-colored and
+        thickens on focus.
     -->
 
-    <!-- ═══════ TextBox Style ═══════ -->
+    <!-- Shared text-field template pieces are duplicated per control type because
+         WPF templates cannot be shared between TextBox and PasswordBox. -->
+
+    <!-- TextBox -->
     <Style x:Key="FDTextBoxStyle" TargetType="{x:Type TextBox}">
-        <Setter Property="Background" Value="{DynamicResource FDBrushSurfaceSecondary}"/>
-        <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource FDBrushBorderDefault}"/>
-        <Setter Property="BorderThickness" Value="{DynamicResource FDBorderThicknessDefault}"/>
-        <Setter Property="FontSize" Value="{DynamicResource FDTypeSizeMd}"/>
-        <Setter Property="FontFamily" Value="{DynamicResource FDTypeFontFamily}"/>
-        <Setter Property="Padding" Value="{DynamicResource FDSpacingInputPadding}"/>
-        <Setter Property="CaretBrush" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
-        <Setter Property="SelectionBrush" Value="{DynamicResource FDBrushInteractiveDefault}"/>
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type TextBox}">
-                    <Border x:Name="border"
-                            Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="{DynamicResource FDRadiusSm}"
-                            SnapsToDevicePixels="True">
-                        <ScrollViewer x:Name="PART_ContentHost"
-                                      Focusable="False"
-                                      HorizontalScrollBarVisibility="Hidden"
-                                      VerticalScrollBarVisibility="Hidden"/>
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource FDBrushBorderStrong}"/>
-                        </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource FDBrushInteractiveDefault}"/>
-                            <Setter TargetName="border" Property="BorderThickness" Value="{DynamicResource FDBorderThicknessFocus}"/>
-                        </Trigger>
-                        <Trigger Property="IsEnabled" Value="False">
-                            <Setter Property="Opacity" Value="{DynamicResource FDOpacityDisabled}"/>
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
-    <!-- ═══════ PasswordBox Style ═══════ -->
-    <Style x:Key="FDPasswordBoxStyle" TargetType="{x:Type PasswordBox}">
-        <Setter Property="Background" Value="{DynamicResource FDBrushSurfaceSecondary}"/>
-        <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource FDBrushBorderDefault}"/>
-        <Setter Property="BorderThickness" Value="{DynamicResource FDBorderThicknessDefault}"/>
-        <Setter Property="FontSize" Value="{DynamicResource FDTypeSizeMd}"/>
-        <Setter Property="FontFamily" Value="{DynamicResource FDTypeFontFamily}"/>
-        <Setter Property="Padding" Value="{DynamicResource FDSpacingInputPadding}"/>
-        <Setter Property="CaretBrush" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
-        <Setter Property="SelectionBrush" Value="{DynamicResource FDBrushInteractiveDefault}"/>
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type PasswordBox}">
-                    <Border x:Name="border"
-                            Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="{DynamicResource FDRadiusSm}"
-                            SnapsToDevicePixels="True">
-                        <ScrollViewer x:Name="PART_ContentHost"
-                                      Focusable="False"
-                                      HorizontalScrollBarVisibility="Hidden"
-                                      VerticalScrollBarVisibility="Hidden"/>
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource FDBrushBorderStrong}"/>
-                        </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource FDBrushInteractiveDefault}"/>
-                            <Setter TargetName="border" Property="BorderThickness" Value="{DynamicResource FDBorderThicknessFocus}"/>
-                        </Trigger>
-                        <Trigger Property="IsEnabled" Value="False">
-                            <Setter Property="Opacity" Value="{DynamicResource FDOpacityDisabled}"/>
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
-    <!-- ═══════ ListBox Style ═══════ -->
-    <Style x:Key="FDListBoxStyle" TargetType="{x:Type ListBox}">
-        <Setter Property="Background" Value="{DynamicResource FDBrushSurfaceSecondary}"/>
-        <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource FDBrushBorderDefault}"/>
-        <Setter Property="BorderThickness" Value="{DynamicResource FDBorderThicknessDefault}"/>
-        <Setter Property="FontFamily" Value="{DynamicResource FDTypeFontFamily}"/>
-        <Setter Property="Padding" Value="2"/>
-    </Style>
-
-    <!-- ═══════ ListBoxItem Style ═══════ -->
-    <Style x:Key="FDListBoxItemStyle" TargetType="{x:Type ListBoxItem}">
-        <Setter Property="Padding" Value="{DynamicResource FDSpacingInputPadding}"/>
-        <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type ListBoxItem}">
-                    <Border x:Name="border"
-                            Background="Transparent"
-                            CornerRadius="{DynamicResource FDRadiusSm}"
-                            Padding="{TemplateBinding Padding}"
-                            SnapsToDevicePixels="True">
-                        <ContentPresenter/>
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="border" Property="Background" Value="{DynamicResource FDBrushNeutralHover}"/>
-                        </Trigger>
-                        <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="border" Property="Background" Value="{DynamicResource FDBrushInteractiveDefault}"/>
-                            <Setter Property="Foreground" Value="{DynamicResource FDBrushOnInteractive}"/>
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
-    <!-- ═══════ ComboBox Style ═══════ -->
-    <Style x:Key="FDComboBoxStyle" TargetType="{x:Type ComboBox}">
-        <Setter Property="Background" Value="{DynamicResource FDBrushSurfaceSecondary}"/>
+        <Setter Property="Background" Value="{DynamicResource FDBrushNeutralDefault}"/>
         <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource FDBrushBorderDefault}"/>
         <Setter Property="BorderThickness" Value="{DynamicResource FDBorderThicknessDefault}"/>
@@ -143,22 +22,248 @@
         <Setter Property="FontFamily" Value="{DynamicResource FDTypeFontFamily}"/>
         <Setter Property="Padding" Value="{DynamicResource FDSpacingInputPadding}"/>
         <Setter Property="MinHeight" Value="32"/>
+        <Setter Property="CaretBrush" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
+        <Setter Property="SelectionBrush" Value="{DynamicResource FDBrushInteractiveDefault}"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="SnapsToDevicePixels" Value="True"/>
-        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Auto"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type TextBox}">
+                    <Grid>
+                        <Border x:Name="border"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{DynamicResource FDRadiusSm}"
+                                SnapsToDevicePixels="True">
+                            <ScrollViewer x:Name="PART_ContentHost"
+                                          Focusable="False"
+                                          HorizontalScrollBarVisibility="Hidden"
+                                          VerticalScrollBarVisibility="{TemplateBinding VerticalScrollBarVisibility}"/>
+                        </Border>
+                        <!-- Fluent bottom stroke -->
+                        <Border x:Name="underline"
+                                Height="1"
+                                VerticalAlignment="Bottom"
+                                Margin="4,0"
+                                Background="{DynamicResource FDBrushBorderStrong}"
+                                SnapsToDevicePixels="True"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="border" Property="Background" Value="{DynamicResource FDBrushNeutralHover}"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                            <Setter TargetName="border" Property="Background" Value="{DynamicResource FDBrushSurfacePrimary}"/>
+                            <Setter TargetName="underline" Property="Height" Value="2"/>
+                            <Setter TargetName="underline" Property="Margin" Value="2,0"/>
+                            <Setter TargetName="underline" Property="Background" Value="{DynamicResource FDBrushInteractiveDefault}"/>
+                        </Trigger>
+                        <Trigger Property="Tag" Value="Error">
+                            <Setter TargetName="underline" Property="Height" Value="2"/>
+                            <Setter TargetName="underline" Property="Margin" Value="2,0"/>
+                            <Setter TargetName="underline" Property="Background" Value="{DynamicResource FDBrushStatusError}"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="{DynamicResource FDOpacityDisabled}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- PasswordBox -->
+    <Style x:Key="FDPasswordBoxStyle" TargetType="{x:Type PasswordBox}">
+        <Setter Property="Background" Value="{DynamicResource FDBrushNeutralDefault}"/>
+        <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource FDBrushBorderDefault}"/>
+        <Setter Property="BorderThickness" Value="{DynamicResource FDBorderThicknessDefault}"/>
+        <Setter Property="FontSize" Value="{DynamicResource FDTypeSizeMd}"/>
+        <Setter Property="FontFamily" Value="{DynamicResource FDTypeFontFamily}"/>
+        <Setter Property="Padding" Value="{DynamicResource FDSpacingInputPadding}"/>
+        <Setter Property="MinHeight" Value="32"/>
+        <Setter Property="CaretBrush" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
+        <Setter Property="SelectionBrush" Value="{DynamicResource FDBrushInteractiveDefault}"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="SnapsToDevicePixels" Value="True"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type PasswordBox}">
+                    <Grid>
+                        <Border x:Name="border"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{DynamicResource FDRadiusSm}"
+                                SnapsToDevicePixels="True">
+                            <ScrollViewer x:Name="PART_ContentHost"
+                                          Focusable="False"
+                                          HorizontalScrollBarVisibility="Hidden"
+                                          VerticalScrollBarVisibility="Hidden"/>
+                        </Border>
+                        <Border x:Name="underline"
+                                Height="1"
+                                VerticalAlignment="Bottom"
+                                Margin="4,0"
+                                Background="{DynamicResource FDBrushBorderStrong}"
+                                SnapsToDevicePixels="True"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="border" Property="Background" Value="{DynamicResource FDBrushNeutralHover}"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                            <Setter TargetName="border" Property="Background" Value="{DynamicResource FDBrushSurfacePrimary}"/>
+                            <Setter TargetName="underline" Property="Height" Value="2"/>
+                            <Setter TargetName="underline" Property="Margin" Value="2,0"/>
+                            <Setter TargetName="underline" Property="Background" Value="{DynamicResource FDBrushInteractiveDefault}"/>
+                        </Trigger>
+                        <Trigger Property="Tag" Value="Error">
+                            <Setter TargetName="underline" Property="Height" Value="2"/>
+                            <Setter TargetName="underline" Property="Margin" Value="2,0"/>
+                            <Setter TargetName="underline" Property="Background" Value="{DynamicResource FDBrushStatusError}"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="{DynamicResource FDOpacityDisabled}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ListBoxItem: Fluent list item with accent selection pill -->
+    <Style x:Key="FDListBoxItemStyle" TargetType="{x:Type ListBoxItem}">
+        <Setter Property="Padding" Value="12,7,12,8"/>
+        <Setter Property="Margin" Value="0,1"/>
+        <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
+        <Setter Property="FontFamily" Value="{DynamicResource FDTypeFontFamily}"/>
+        <Setter Property="FontSize" Value="{DynamicResource FDTypeSizeMd}"/>
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FDFocusVisualStyle}"/>
+        <Setter Property="SnapsToDevicePixels" Value="True"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ListBoxItem}">
+                    <Border x:Name="border"
+                            Background="Transparent"
+                            CornerRadius="{DynamicResource FDRadiusSm}"
+                            SnapsToDevicePixels="True">
+                        <Grid>
+                            <Border x:Name="pill"
+                                    Width="3" Height="16"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Center"
+                                    CornerRadius="1.5"
+                                    Background="{DynamicResource FDBrushInteractiveDefault}"
+                                    Visibility="Collapsed"/>
+                            <ContentPresenter Margin="{TemplateBinding Padding}"/>
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="border" Property="Background" Value="{DynamicResource FDBrushCloseHover}"/>
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="border" Property="Background" Value="{DynamicResource FDBrushCloseHover}"/>
+                            <Setter TargetName="pill" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ListBox -->
+    <Style x:Key="FDListBoxStyle" TargetType="{x:Type ListBox}">
+        <Setter Property="Background" Value="{DynamicResource FDBrushSurfaceSecondary}"/>
+        <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource FDBrushBorderDefault}"/>
+        <Setter Property="BorderThickness" Value="{DynamicResource FDBorderThicknessDefault}"/>
+        <Setter Property="FontFamily" Value="{DynamicResource FDTypeFontFamily}"/>
+        <Setter Property="Padding" Value="4"/>
+        <Setter Property="ItemContainerStyle" Value="{StaticResource FDListBoxItemStyle}"/>
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ListBox}">
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{DynamicResource FDRadiusMd}"
+                            SnapsToDevicePixels="True">
+                        <ScrollViewer Padding="{TemplateBinding Padding}" Focusable="False">
+                            <ItemsPresenter/>
+                        </ScrollViewer>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ComboBoxItem -->
+    <Style x:Key="FDComboBoxItemStyle" TargetType="{x:Type ComboBoxItem}">
+        <Setter Property="Padding" Value="12,7,12,8"/>
+        <Setter Property="Margin" Value="0,1"/>
+        <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
+        <Setter Property="FontFamily" Value="{DynamicResource FDTypeFontFamily}"/>
+        <Setter Property="FontSize" Value="{DynamicResource FDTypeSizeMd}"/>
+        <Setter Property="SnapsToDevicePixels" Value="True"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ComboBoxItem}">
+                    <Border x:Name="border"
+                            Background="Transparent"
+                            CornerRadius="{DynamicResource FDRadiusSm}"
+                            SnapsToDevicePixels="True">
+                        <Grid>
+                            <Border x:Name="pill"
+                                    Width="3" Height="16"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Center"
+                                    CornerRadius="1.5"
+                                    Background="{DynamicResource FDBrushInteractiveDefault}"
+                                    Visibility="Collapsed"/>
+                            <ContentPresenter Margin="{TemplateBinding Padding}"/>
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsHighlighted" Value="True">
+                            <Setter TargetName="border" Property="Background" Value="{DynamicResource FDBrushCloseHover}"/>
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="border" Property="Background" Value="{DynamicResource FDBrushCloseHover}"/>
+                            <Setter TargetName="pill" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ComboBox -->
+    <Style x:Key="FDComboBoxStyle" TargetType="{x:Type ComboBox}">
+        <Setter Property="Background" Value="{DynamicResource FDBrushNeutralDefault}"/>
+        <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource FDBrushBorderDefault}"/>
+        <Setter Property="BorderThickness" Value="{DynamicResource FDBorderThicknessDefault}"/>
+        <Setter Property="FontSize" Value="{DynamicResource FDTypeSizeMd}"/>
+        <Setter Property="FontFamily" Value="{DynamicResource FDTypeFontFamily}"/>
+        <Setter Property="Padding" Value="{DynamicResource FDSpacingInputPadding}"/>
+        <Setter Property="MinHeight" Value="32"/>
+        <Setter Property="ItemContainerStyle" Value="{StaticResource FDComboBoxItemStyle}"/>
+        <Setter Property="SnapsToDevicePixels" Value="True"/>
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FDFocusVisualStyle}"/>
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
         <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto"/>
         <Setter Property="ScrollViewer.CanContentScroll" Value="True"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type ComboBox}">
                     <Grid x:Name="templateRoot" SnapsToDevicePixels="True">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="0" MinWidth="{DynamicResource {x:Static SystemParameters.VerticalScrollBarWidthKey}}"/>
-                        </Grid.ColumnDefinitions>
-
-                        <!-- Toggle button spans entire control -->
                         <ToggleButton x:Name="toggleButton"
-                                      Grid.ColumnSpan="2"
                                       Background="{TemplateBinding Background}"
                                       BorderBrush="{TemplateBinding BorderBrush}"
                                       BorderThickness="{TemplateBinding BorderThickness}"
@@ -173,75 +278,69 @@
                                             BorderThickness="{TemplateBinding BorderThickness}"
                                             CornerRadius="{DynamicResource FDRadiusSm}"
                                             SnapsToDevicePixels="True">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition/>
-                                                <ColumnDefinition Width="32"/>
-                                            </Grid.ColumnDefinitions>
-                                            <!-- Chevron glyph -->
-                                            <TextBlock x:Name="arrow"
-                                                       Grid.Column="1"
-                                                       Text="&#xE70D;"
-                                                       FontFamily="{DynamicResource FDTypeFontFamilyMdl2}"
-                                                       FontSize="10"
-                                                       Foreground="{DynamicResource FDBrushOnSurfaceSecondary}"
-                                                       HorizontalAlignment="Center"
-                                                       VerticalAlignment="Center"
-                                                       IsHitTestVisible="False"/>
-                                        </Grid>
+                                        <Path x:Name="chevron"
+                                              Data="M0,0 L5,5 L10,0"
+                                              Width="10" Height="5"
+                                              Margin="0,0,12,0"
+                                              HorizontalAlignment="Right"
+                                              VerticalAlignment="Center"
+                                              Stretch="Fill"
+                                              StrokeThickness="1.2"
+                                              StrokeStartLineCap="Round"
+                                              StrokeEndLineCap="Round"
+                                              StrokeLineJoin="Round"
+                                              Stroke="{DynamicResource FDBrushOnSurfaceSecondary}"/>
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="toggleBorder" Property="BorderBrush" Value="{DynamicResource FDBrushBorderStrong}"/>
+                                            <Setter TargetName="toggleBorder" Property="Background" Value="{DynamicResource FDBrushNeutralHover}"/>
                                         </Trigger>
                                         <Trigger Property="IsChecked" Value="True">
-                                            <Setter TargetName="toggleBorder" Property="BorderBrush" Value="{DynamicResource FDBrushInteractiveDefault}"/>
-                                            <Setter TargetName="arrow" Property="Text" Value="&#xE70E;"/>
+                                            <Setter TargetName="toggleBorder" Property="Background" Value="{DynamicResource FDBrushNeutralPressed}"/>
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
                             </ToggleButton.Template>
                         </ToggleButton>
 
-                        <!-- Selected item display -->
                         <ContentPresenter x:Name="contentPresenter"
                                           ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
                                           Content="{TemplateBinding SelectionBoxItem}"
                                           ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}"
-                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          HorizontalAlignment="Left"
                                           VerticalAlignment="Center"
                                           IsHitTestVisible="False"
-                                          Margin="{TemplateBinding Padding}"
+                                          Margin="11,0,36,0"
                                           SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
 
-                        <!-- Popup dropdown -->
                         <Popup x:Name="PART_Popup"
                                AllowsTransparency="True"
                                IsOpen="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
                                Placement="Bottom"
-                               PopupAnimation="Slide"
-                               Margin="1">
-                            <Border x:Name="dropDownBorder"
-                                    MinWidth="{Binding ActualWidth, ElementName=templateRoot}"
-                                    MaxHeight="{TemplateBinding MaxDropDownHeight}"
-                                    Background="{DynamicResource FDBrushSurfacePrimary}"
-                                    BorderBrush="{DynamicResource FDBrushBorderDefault}"
-                                    BorderThickness="{DynamicResource FDBorderThicknessDefault}"
-                                    CornerRadius="{DynamicResource FDRadiusSm}"
-                                    Margin="0,2,0,0"
-                                    Padding="2"
-                                    SnapsToDevicePixels="True">
-                                <Border.Effect>
-                                    <DropShadowEffect Color="{DynamicResource FDColorShadow}"
-                                                      BlurRadius="8"
-                                                      ShadowDepth="2"
-                                                      Opacity="0.24"
-                                                      Direction="270"/>
-                                </Border.Effect>
-                                <ScrollViewer>
-                                    <StackPanel IsItemsHost="True"
-                                                KeyboardNavigation.DirectionalNavigation="Contained"/>
-                                </ScrollViewer>
+                               PopupAnimation="Fade"
+                               Focusable="False">
+                            <Border Margin="8,4,8,12">
+                                <Border x:Name="dropDownBorder"
+                                        MinWidth="{Binding ActualWidth, ElementName=templateRoot}"
+                                        MaxHeight="{TemplateBinding MaxDropDownHeight}"
+                                        Background="{DynamicResource FDBrushSurfacePrimary}"
+                                        BorderBrush="{DynamicResource FDBrushBorderDefault}"
+                                        BorderThickness="{DynamicResource FDBorderThicknessDefault}"
+                                        CornerRadius="{DynamicResource FDRadiusMd}"
+                                        Padding="4"
+                                        SnapsToDevicePixels="True">
+                                    <Border.Effect>
+                                        <DropShadowEffect Color="{DynamicResource FDSemShadow}"
+                                                          BlurRadius="12"
+                                                          ShadowDepth="3"
+                                                          Opacity="0.18"
+                                                          Direction="270"/>
+                                    </Border.Effect>
+                                    <ScrollViewer>
+                                        <StackPanel IsItemsHost="True"
+                                                    KeyboardNavigation.DirectionalNavigation="Contained"/>
+                                    </ScrollViewer>
+                                </Border>
                             </Border>
                         </Popup>
                     </Grid>
@@ -255,31 +354,65 @@
         </Setter>
     </Style>
 
-    <!-- ═══════ ComboBoxItem Style ═══════ -->
-    <Style x:Key="FDComboBoxItemStyle" TargetType="{x:Type ComboBoxItem}">
-        <Setter Property="Padding" Value="{DynamicResource FDSpacingInputPadding}"/>
+    <!-- CheckBox: 20px Fluent box, accent fill when checked -->
+    <Style x:Key="FDCheckBoxStyle" TargetType="{x:Type CheckBox}">
         <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
+        <Setter Property="FontFamily" Value="{DynamicResource FDTypeFontFamily}"/>
+        <Setter Property="FontSize" Value="{DynamicResource FDTypeSizeMd}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FDFocusVisualStyle}"/>
         <Setter Property="SnapsToDevicePixels" Value="True"/>
         <Setter Property="Template">
             <Setter.Value>
-                <ControlTemplate TargetType="{x:Type ComboBoxItem}">
-                    <Border x:Name="border"
-                            Background="Transparent"
-                            CornerRadius="{DynamicResource FDRadiusSm}"
-                            Padding="{TemplateBinding Padding}"
-                            SnapsToDevicePixels="True">
-                        <ContentPresenter/>
-                    </Border>
+                <ControlTemplate TargetType="{x:Type CheckBox}">
+                    <Grid Background="Transparent">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border x:Name="box"
+                                Width="20" Height="20"
+                                VerticalAlignment="Top"
+                                Margin="0,0,0,0"
+                                CornerRadius="{DynamicResource FDRadiusSm}"
+                                Background="{DynamicResource FDBrushNeutralDefault}"
+                                BorderBrush="{DynamicResource FDBrushBorderStrong}"
+                                BorderThickness="1">
+                            <Path x:Name="check"
+                                  Data="M0,4 L3.5,7.5 L10,0"
+                                  Width="10" Height="8"
+                                  Stretch="Fill"
+                                  StrokeThickness="1.6"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round"
+                                  StrokeLineJoin="Round"
+                                  Stroke="{DynamicResource FDBrushOnInteractive}"
+                                  Visibility="Collapsed"/>
+                        </Border>
+                        <ContentPresenter Grid.Column="1"
+                                          Margin="8,1,0,0"
+                                          VerticalAlignment="Top"
+                                          RecognizesAccessKey="True"/>
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="border" Property="Background" Value="{DynamicResource FDBrushNeutralHover}"/>
+                            <Setter TargetName="box" Property="Background" Value="{DynamicResource FDBrushNeutralHover}"/>
                         </Trigger>
-                        <Trigger Property="IsHighlighted" Value="True">
-                            <Setter TargetName="border" Property="Background" Value="{DynamicResource FDBrushNeutralHover}"/>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="box" Property="Background" Value="{DynamicResource FDBrushInteractiveDefault}"/>
+                            <Setter TargetName="box" Property="BorderBrush" Value="{DynamicResource FDBrushInteractiveDefault}"/>
+                            <Setter TargetName="check" Property="Visibility" Value="Visible"/>
                         </Trigger>
-                        <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="border" Property="Background" Value="{DynamicResource FDBrushInteractiveDefault}"/>
-                            <Setter Property="Foreground" Value="{DynamicResource FDBrushOnInteractive}"/>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsChecked" Value="True"/>
+                                <Condition Property="IsMouseOver" Value="True"/>
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="box" Property="Background" Value="{DynamicResource FDBrushInteractiveHover}"/>
+                            <Setter TargetName="box" Property="BorderBrush" Value="{DynamicResource FDBrushInteractiveHover}"/>
+                        </MultiTrigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="{DynamicResource FDOpacityDisabled}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -287,7 +420,9 @@
         </Setter>
     </Style>
 
-    <!-- ═══════════════ v1 Backward-Compatible Aliases ═══════════════ -->
+    <!-- v1 backward-compatible alias -->
+    <Style x:Key="FDDialogCheckBoxStyle" TargetType="{x:Type CheckBox}" BasedOn="{StaticResource FDCheckBoxStyle}"/>
     <Style x:Key="DialogTextBoxStyle" TargetType="{x:Type TextBox}" BasedOn="{StaticResource FDTextBoxStyle}"/>
+    <Style x:Key="DialogCheckBoxStyle" TargetType="{x:Type CheckBox}" BasedOn="{StaticResource FDCheckBoxStyle}"/>
 
 </ResourceDictionary>

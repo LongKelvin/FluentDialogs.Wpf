@@ -101,4 +101,14 @@
     <SolidColorBrush x:Key="FDBrushOnClose"
                      Color="{DynamicResource FDSemOnClose}"/>
 
+    <!-- ═══════════════ v2.1 additions ═══════════════ -->
+    <SolidColorBrush x:Key="FDBrushSurfaceFooter"
+                     Color="{DynamicResource FDSemSurfaceFooter}"/>
+    <SolidColorBrush x:Key="FDBrushStatusInfoSubtle"
+                     Color="{DynamicResource FDSemStatusInfoSubtle}"/>
+    <SolidColorBrush x:Key="FDBrushOnStatusSolid"
+                     Color="{DynamicResource FDSemOnStatusSolid}"/>
+    <SolidColorBrush x:Key="FDBrushFocusStroke"
+                     Color="{DynamicResource FDSemFocusStroke}"/>
+
 </ResourceDictionary>
