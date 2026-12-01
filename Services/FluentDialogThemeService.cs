@@ -116,7 +116,7 @@ public sealed class FluentDialogThemeService : IFluentDialogThemeService, IDispo
     ];
 
     private readonly FluentDialogOptions _options;
-    private readonly ResourceDictionary _derivedTokens = new();
+    private ResourceDictionary _derivedTokens = new();
     private readonly ResourceDictionary _runtimeOverrides = new();
     private readonly SystemThemeWatcher _systemWatcher = new();
 
@@ -177,6 +177,12 @@ public sealed class FluentDialogThemeService : IFluentDialogThemeService, IDispo
         {
             _themeDict = new ResourceDictionary { Source = ThemeEntryUri };
             _target.MergedDictionaries.Add(_themeDict);
+        }
+
+        // Optional: drop the v1 key aliases (about 70 brushes and styles) when the app does not use them.
+        if (!_options.IncludeLegacyCompatibility)
+        {
+            RemoveLegacyCompatibility(_themeDict);
         }
 
         // 2. Preset → derived tokens → runtime overrides (last wins).
@@ -362,18 +368,23 @@ public sealed class FluentDialogThemeService : IFluentDialogThemeService, IDispo
     {
         if (_themeDict is null) return;
 
-        if (_activePresetDict is not null)
+        // Replace in place: one resource change notification instead of remove/re-add of
+        // preset, derived tokens and overrides (each of which invalidates every window).
+        var index = _activePresetDict is null ? -1 : _themeDict.MergedDictionaries.IndexOf(_activePresetDict);
+        if (index >= 0)
         {
-            _themeDict.MergedDictionaries.Remove(_activePresetDict);
+            _themeDict.MergedDictionaries[index] = newPreset;
+        }
+        else
+        {
+            _themeDict.MergedDictionaries.Remove(_derivedTokens);
+            _themeDict.MergedDictionaries.Remove(_runtimeOverrides);
+            _themeDict.MergedDictionaries.Add(newPreset);
+            _themeDict.MergedDictionaries.Add(_derivedTokens);
+            _themeDict.MergedDictionaries.Add(_runtimeOverrides);
         }
 
-        _themeDict.MergedDictionaries.Remove(_derivedTokens);
-        _themeDict.MergedDictionaries.Remove(_runtimeOverrides);
-
         _activePresetDict = newPreset;
-        _themeDict.MergedDictionaries.Add(_activePresetDict);
-        _themeDict.MergedDictionaries.Add(_derivedTokens);
-        _themeDict.MergedDictionaries.Add(_runtimeOverrides);
     }
 
     /// <summary>Recomputes derived tokens and pushes every resolved color onto its brush.</summary>
@@ -391,7 +402,15 @@ public sealed class FluentDialogThemeService : IFluentDialogThemeService, IDispo
     {
         if (_themeDict is null) return;
 
-        _derivedTokens.Clear();
+        var next = new Dictionary<string, Color>();
+        void SetDerived(string key, Color color)
+        {
+            // Explicit runtime overrides always win over derived values.
+            if (!_runtimeOverrides.Contains(key))
+            {
+                next[key] = color;
+            }
+        }
 
         var surface = ResolveColor(ThemeTokenKeys.SurfacePrimary, Colors.White);
         var onSurface = ResolveColor(ThemeTokenKeys.OnSurfacePrimary, Colors.Black);
@@ -433,15 +452,27 @@ public sealed class FluentDialogThemeService : IFluentDialogThemeService, IDispo
         {
             SetDerived(ThemeTokenKeys.FocusStroke, onSurface);
         }
-    }
 
-    private void SetDerived(string key, Color color)
-    {
-        // Explicit runtime overrides always win over derived values.
-        if (!_runtimeOverrides.Contains(key))
+        // Windows raises UserPreferenceChanged often; skip the update when nothing changed, and
+        // otherwise swap the whole dictionary (one change notification instead of one per key).
+        if (next.Count == _derivedTokens.Count && next.All(kv => _derivedTokens[kv.Key] is Color c && c == kv.Value))
         {
-            _derivedTokens[key] = color;
+            return;
         }
+
+        var replacement = new ResourceDictionary();
+        foreach (var (key, color) in next)
+        {
+            replacement[key] = color;
+        }
+
+        var index = _themeDict.MergedDictionaries.IndexOf(_derivedTokens);
+        if (index >= 0)
+        {
+            _themeDict.MergedDictionaries[index] = replacement;
+        }
+
+        _derivedTokens = replacement;
     }
 
     private bool IsDefinedByPreset(string key) =>
@@ -450,7 +481,6 @@ public sealed class FluentDialogThemeService : IFluentDialogThemeService, IDispo
     private Color ResolveColor(string key, Color fallback)
     {
         if (_runtimeOverrides[key] is Color o) return o;
-        if (_derivedTokens[key] is Color d) return d;
         if (_activePresetDict?[key] is Color p) return p;
         return _themeDict?[key] is Color t ? t : fallback;
     }
@@ -461,6 +491,10 @@ public sealed class FluentDialogThemeService : IFluentDialogThemeService, IDispo
 
         foreach (var (brushKey, colorKey) in BrushColorMappings)
         {
+            // v1 aliases are skipped when the compatibility layer is turned off.
+            if (!_options.IncludeLegacyCompatibility && !brushKey.StartsWith("FDBrush", StringComparison.Ordinal))
+                continue;
+
             // Resolves through MergedDictionaries last-to-first:
             // overrides → derived → preset → … → _Semantics.
             if (_themeDict[colorKey] is not Color resolvedColor)
@@ -475,6 +509,18 @@ public sealed class FluentDialogThemeService : IFluentDialogThemeService, IDispo
                 // BAML-loaded brushes are frozen. A direct entry in _themeDict shadows the
                 // frozen original; DynamicResource holders re-resolve to the new instance.
                 _themeDict[brushKey] = new SolidColorBrush(resolvedColor);
+            }
+        }
+    }
+
+    private static void RemoveLegacyCompatibility(ResourceDictionary themeDict)
+    {
+        for (var i = themeDict.MergedDictionaries.Count - 1; i >= 0; i--)
+        {
+            if (themeDict.MergedDictionaries[i].Source is { } uri &&
+                uri.OriginalString.Contains("Legacy/v1-compat.xaml", StringComparison.OrdinalIgnoreCase))
+            {
+                themeDict.MergedDictionaries.RemoveAt(i);
             }
         }
     }

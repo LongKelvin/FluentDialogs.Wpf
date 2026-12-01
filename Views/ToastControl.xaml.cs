@@ -3,7 +3,6 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -133,11 +132,13 @@ public partial class ToastControl : UserControl
             CountdownBar.Visibility = Visibility.Visible;
         }
 
+        // Animate a render transform, not ProgressBar.Value: no layout pass per frame.
         var drain = new DoubleAnimation(1, 0, new Duration(_options.Duration));
         Storyboard.SetTarget(drain, CountdownBar);
-        Storyboard.SetTargetProperty(drain, new PropertyPath(RangeBase.ValueProperty));
+        Storyboard.SetTargetProperty(drain, new PropertyPath("(UIElement.RenderTransform).(ScaleTransform.ScaleX)"));
 
         _countdown = new Storyboard();
+        Timeline.SetDesiredFrameRate(_countdown, MessageBoxWindow.CountdownFrameRate);
         _countdown.Children.Add(drain);
         _countdown.Completed += (_, _) => Close();
         _countdown.Begin(this, isControllable: true);

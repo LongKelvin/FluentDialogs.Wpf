@@ -65,12 +65,19 @@
                 </Grid>
 
                 <!-- Countdown: drains while visible, pauses on hover -->
-                <ProgressBar x:Name="CountdownBar"
-                             VerticalAlignment="Bottom"
-                             Margin="8,0,8,0"
-                             Value="1"
-                             Style="{DynamicResource FDCountdownBarStyle}"
-                             Visibility="Collapsed"/>
+                <!-- Scaled with a render transform (no layout per frame) -->
+                <Border x:Name="CountdownBar"
+                        Height="{DynamicResource FDSizeCountdownHeight}"
+                        VerticalAlignment="Bottom"
+                        Margin="8,0,8,0"
+                        Background="{DynamicResource FDBrushInteractiveDefault}"
+                        IsHitTestVisible="False"
+                        RenderTransformOrigin="0,0.5"
+                        Visibility="Collapsed">
+                    <Border.RenderTransform>
+                        <ScaleTransform ScaleX="1"/>
+                    </Border.RenderTransform>
+                </Border>
             </Grid>
         </Border>
     </Grid>

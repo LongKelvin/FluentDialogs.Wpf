@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media.Animation;
+using System.Windows.Threading;
 using FluentDialogs.Models;
 using FluentDialogs.Services;
 
@@ -14,7 +15,7 @@ namespace FluentDialogs.Views;
 /// </summary>
 /// <remarks>
 /// All <see cref="IProgressController"/> members are thread-safe and never block the caller:
-/// updates from background threads are posted to the UI thread.
+/// updates from background threads are coalesced into at most one pending UI-thread update.
 /// </remarks>
 public partial class ProgressWindow : Window, IProgressController, INotifyPropertyChanged
 {
@@ -34,11 +35,23 @@ public partial class ProgressWindow : Window, IProgressController, INotifyProper
     private bool _isCancellable = true;
     private bool _closeAllowed;
 
+    // Pending values from background threads (see Queue/Flush).
+    private readonly object _pendingLock = new();
+    private readonly Action _flushAction;
+    private double? _pendingProgress;
+    private string? _pendingMessage;
+    private bool _hasPendingMessage;
+    private bool? _pendingIndeterminate;
+    private string? _pendingDetail;
+    private bool _hasPendingDetail;
+    private bool _flushScheduled;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="ProgressWindow"/> class.
     /// </summary>
     public ProgressWindow()
     {
+        _flushAction = Flush;
         InitializeComponent();
         DataContext = this;
         Loaded += OnLoaded;
@@ -166,28 +179,86 @@ public partial class ProgressWindow : Window, IProgressController, INotifyProper
     internal Task ClosedTask => _closedTcs.Task;
 
     /// <inheritdoc/>
-    void IProgressController.SetProgress(double value) => Post(() => Progress = value);
+    void IProgressController.SetProgress(double value) => Queue(progress: value);
 
     /// <inheritdoc/>
-    void IProgressController.SetMessage(string message) => Post(() => Message = message);
+    void IProgressController.SetMessage(string message) => Queue(message: message, hasMessage: true);
 
     /// <inheritdoc/>
-    void IProgressController.SetIndeterminate(bool isIndeterminate) => Post(() => IsIndeterminate = isIndeterminate);
+    void IProgressController.SetIndeterminate(bool isIndeterminate) => Queue(indeterminate: isIndeterminate);
 
     /// <inheritdoc/>
-    void IProgressController.SetDetail(string? detail) => Post(() => Detail = detail);
+    void IProgressController.SetDetail(string? detail) => Queue(detail: detail, hasDetail: true);
 
     /// <inheritdoc/>
-    void IProgressController.Report(double value, string? message)
+    void IProgressController.Report(double value, string? message) =>
+        Queue(progress: value, message: message, hasMessage: message != null);
+
+    // ── Coalesced updates ─────────────────────────────────────────────
+    // Background threads often report thousands of times per second. Posting one dispatcher
+    // operation per report floods the UI queue and allocates heavily, so reports only record
+    // the latest values and at most one flush is queued at a time. The UI shows the newest state.
+
+    private void Queue(double? progress = null, string? message = null, bool hasMessage = false,
+                       bool? indeterminate = null, string? detail = null, bool hasDetail = false)
     {
-        Post(() =>
+        lock (_pendingLock)
         {
-            Progress = value;
-            if (message != null)
+            if (progress.HasValue) _pendingProgress = progress;
+            if (hasMessage) { _pendingMessage = message; _hasPendingMessage = true; }
+            if (indeterminate.HasValue) _pendingIndeterminate = indeterminate;
+            if (hasDetail) { _pendingDetail = detail; _hasPendingDetail = true; }
+
+            if (Dispatcher.CheckAccess())
             {
-                Message = message;
+                // On the UI thread: apply now (this also applies anything queued from other threads first).
+                _flushScheduled = false;
             }
-        });
+            else
+            {
+                if (_flushScheduled || Dispatcher.HasShutdownStarted)
+                {
+                    return;
+                }
+
+                _flushScheduled = true;
+                Dispatcher.BeginInvoke(DispatcherPriority.Normal, _flushAction);
+                return;
+            }
+        }
+
+        Flush();
+    }
+
+    private void Flush()
+    {
+        double? progress;
+        string? message, detail;
+        bool hasMessage, hasDetail;
+        bool? indeterminate;
+
+        lock (_pendingLock)
+        {
+            progress = _pendingProgress;
+            message = _pendingMessage;
+            hasMessage = _hasPendingMessage;
+            indeterminate = _pendingIndeterminate;
+            detail = _pendingDetail;
+            hasDetail = _hasPendingDetail;
+
+            _pendingProgress = null;
+            _pendingMessage = null;
+            _hasPendingMessage = false;
+            _pendingIndeterminate = null;
+            _pendingDetail = null;
+            _hasPendingDetail = false;
+            _flushScheduled = false;
+        }
+
+        if (indeterminate.HasValue) IsIndeterminate = indeterminate.Value;
+        if (progress.HasValue) Progress = progress.Value;
+        if (hasMessage) Message = message ?? string.Empty;
+        if (hasDetail) Detail = detail;
     }
 
     /// <inheritdoc/>
@@ -253,18 +324,6 @@ public partial class ProgressWindow : Window, IProgressController, INotifyProper
         if (IsCancellable)
         {
             CancelButton.Focus();
-        }
-    }
-
-    private void Post(Action action)
-    {
-        if (Dispatcher.CheckAccess())
-        {
-            action();
-        }
-        else if (!Dispatcher.HasShutdownStarted)
-        {
-            Dispatcher.BeginInvoke(action);
         }
     }
 
