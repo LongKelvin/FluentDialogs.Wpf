@@ -2,94 +2,71 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!--
-        ═══════════════════════════════════════════════════════════════
-        SEMANTIC TOKEN LAYER — FluentDialogs.Wpf v2.0
-        ═══════════════════════════════════════════════════════════════
-        
-        Maps primitive palette colors to UI MEANINGS.
-        This is THE layer host applications should override for brand customization.
-        
-        RULES:
-        • All values use DynamicResource to enable runtime switching.
-        • Presets (Light.xaml / Dark.xaml) override these keys with actual values.
-        • Host apps override THESE for brand customization, not primitives.
-        • Controls should consume these via _Brushes.xaml, not directly.
-        
-        Default values below are Light theme fallbacks.
+        SEMANTIC TOKENS — fallback values (identical to the Light preset)
+
+        Maps UI meaning to color. Presets override these keys; host apps can too.
+        Controls never read these directly: they go through the FDBrush* keys in _Brushes.xaml.
+
+        Optional tokens (SurfaceFooter, StatusInfoSubtle, OnStatusSolid, FocusStroke) are
+        derived automatically by the theme service when a custom preset leaves them out,
+        so presets written for v2.0 keep working.
     -->
-
-    <!-- ═══════════════ Surface ═══════════════ -->
-    <!--  Primary dialog/window background  -->
+    <!-- Surface -->
     <Color x:Key="FDSemSurfacePrimary">#FFFFFF</Color>
-    <!--  Secondary/nested surface (e.g., detail text area, input background)  -->
-    <Color x:Key="FDSemSurfaceSecondary">#F3F3F3</Color>
-    <!--  Overlay / scrim behind modal dialogs  -->
-    <Color x:Key="FDSemSurfaceOverlay">#20000000</Color>
+    <Color x:Key="FDSemSurfaceSecondary">#FAFAFA</Color>
+    <Color x:Key="FDSemSurfaceFooter">#F3F3F3</Color>
+    <Color x:Key="FDSemSurfaceOverlay">#4D000000</Color>
 
-    <!-- ═══════════════ On Surface (Text / Icons on surface backgrounds) ═══════════════ -->
-    <!--  Primary text: titles, body text  -->
-    <Color x:Key="FDSemOnSurfacePrimary">#201F1E</Color>
-    <!--  Secondary text: subtitles, hints, timestamps  -->
-    <Color x:Key="FDSemOnSurfaceSecondary">#605E5C</Color>
+    <!-- On surface (text and icons) -->
+    <Color x:Key="FDSemOnSurfacePrimary">#1B1B1B</Color>
+    <Color x:Key="FDSemOnSurfaceSecondary">#616161</Color>
 
-    <!-- ═══════════════ Interactive (Accent-colored interactive elements) ═══════════════ -->
-    <!--  Rest state: primary buttons, links, accent elements  -->
-    <Color x:Key="FDSemInteractiveDefault">#0078D4</Color>
-    <!--  Hover state  -->
-    <Color x:Key="FDSemInteractiveHover">#106EBE</Color>
-    <!--  Pressed state  -->
-    <Color x:Key="FDSemInteractivePressed">#005A9E</Color>
-    <!--  Text/icon on interactive surfaces (e.g., white on blue)  -->
+    <!-- Interactive (accent) -->
+    <Color x:Key="FDSemInteractiveDefault">#005FB8</Color>
+    <Color x:Key="FDSemInteractiveHover">#196FBF</Color>
+    <Color x:Key="FDSemInteractivePressed">#337FC6</Color>
     <Color x:Key="FDSemOnInteractive">#FFFFFF</Color>
 
-    <!-- ═══════════════ Neutral Interactive (Non-accent buttons) ═══════════════ -->
-    <!--  Default/secondary button background at rest  -->
-    <Color x:Key="FDSemNeutralDefault">#FFFFFF</Color>
-    <!--  Hover state  -->
-    <Color x:Key="FDSemNeutralHover">#F3F2F1</Color>
-    <!--  Pressed state  -->
-    <Color x:Key="FDSemNeutralPressed">#EDEBE9</Color>
+    <!-- Neutral controls -->
+    <Color x:Key="FDSemNeutralDefault">#FBFBFB</Color>
+    <Color x:Key="FDSemNeutralHover">#F5F5F5</Color>
+    <Color x:Key="FDSemNeutralPressed">#EEEEEE</Color>
 
-    <!-- ═══════════════ Status: Error ═══════════════ -->
-    <!--  Error accent (border, icon color on light theme)  -->
-    <Color x:Key="FDSemStatusError">#D13438</Color>
-    <!--  Subtle error background tint  -->
+    <!-- Status: error -->
+    <Color x:Key="FDSemStatusError">#C42B1C</Color>
     <Color x:Key="FDSemStatusErrorSubtle">#FDE7E9</Color>
-    <!--  Text on error surfaces / error foreground text  -->
     <Color x:Key="FDSemOnStatusError">#A4262C</Color>
-    <!--  Danger button hover  -->
-    <Color x:Key="FDSemStatusErrorHover">#A4262C</Color>
-    <!--  Danger button pressed  -->
-    <Color x:Key="FDSemStatusErrorPressed">#8F1E22</Color>
+    <Color x:Key="FDSemStatusErrorHover">#B02719</Color>
+    <Color x:Key="FDSemStatusErrorPressed">#9C2316</Color>
 
-    <!-- ═══════════════ Status: Warning ═══════════════ -->
-    <Color x:Key="FDSemStatusWarning">#F7630C</Color>
+    <!-- Status: warning -->
+    <Color x:Key="FDSemStatusWarning">#9D5D00</Color>
     <Color x:Key="FDSemStatusWarningSubtle">#FFF4CE</Color>
 
-    <!-- ═══════════════ Status: Success ═══════════════ -->
-    <Color x:Key="FDSemStatusSuccess">#107C10</Color>
+    <!-- Status: success -->
+    <Color x:Key="FDSemStatusSuccess">#0F7B0F</Color>
     <Color x:Key="FDSemStatusSuccessSubtle">#DFF6DD</Color>
 
-    <!-- ═══════════════ Status: Info ═══════════════ -->
-    <Color x:Key="FDSemStatusInfo">#0078D4</Color>
+    <!-- Status: info -->
+    <Color x:Key="FDSemStatusInfo">#005FB8</Color>
+    <Color x:Key="FDSemStatusInfoSubtle">#EEF4FA</Color>
+    <Color x:Key="FDSemOnStatusSolid">#FFFFFF</Color>
 
-    <!-- ═══════════════ Border ═══════════════ -->
-    <!--  Standard/default borders  -->
-    <Color x:Key="FDSemBorderDefault">#E1DFDD</Color>
-    <!--  Strong/emphasized borders (hover, focus ring)  -->
-    <Color x:Key="FDSemBorderStrong">#323130</Color>
+    <!-- Borders and focus -->
+    <Color x:Key="FDSemBorderDefault">#E5E5E5</Color>
+    <Color x:Key="FDSemBorderStrong">#8A8A8A</Color>
+    <Color x:Key="FDSemFocusStroke">#1B1B1B</Color>
 
-    <!-- ═══════════════ Elevation / Shadow ═══════════════ -->
-    <Color x:Key="FDSemShadow">#40000000</Color>
+    <!-- Elevation -->
+    <Color x:Key="FDSemShadow">#000000</Color>
 
-    <!-- ═══════════════ Link ═══════════════ -->
-    <Color x:Key="FDSemLinkDefault">#0078D4</Color>
-    <Color x:Key="FDSemLinkHover">#106EBE</Color>
+    <!-- Links -->
+    <Color x:Key="FDSemLinkDefault">#005FB8</Color>
+    <Color x:Key="FDSemLinkHover">#003E92</Color>
 
-    <!-- ═══════════════ Close Button (Fixed — not themed) ═══════════════ -->
-    <!--  These remain consistent across themes (Windows convention)  -->
-    <Color x:Key="FDSemCloseHover">#E81123</Color>
-    <Color x:Key="FDSemClosePressed">#C50E1F</Color>
-    <Color x:Key="FDSemOnClose">#FFFFFF</Color>
+    <!-- Close button (subtle, Fluent 2 style) -->
+    <Color x:Key="FDSemCloseHover">#EBEBEB</Color>
+    <Color x:Key="FDSemClosePressed">#E0E0E0</Color>
+    <Color x:Key="FDSemOnClose">#1B1B1B</Color>
 
 </ResourceDictionary>

@@ -11,128 +11,123 @@ namespace FluentDialogs.Services;
 /// Provides methods for displaying non-modal toast notifications.
 /// </summary>
 /// <remarks>
-/// Toast notifications are displayed in a container window that floats above the application.
-/// Multiple toasts can be displayed simultaneously, and they auto-close after their duration expires.
+/// Toasts are stacked in one transparent, topmost window per screen position, on the monitor that
+/// shows the active application window. They never take keyboard focus. Every method can be called
+/// from any thread.
 /// </remarks>
 public sealed class ToastService : IToastService
 {
-    private ToastContainerWindow? _containerWindow;
-    private readonly object _lock = new();
+    private readonly Dictionary<ToastPosition, ToastContainerWindow> _containers = new();
+    private readonly IFluentDialogThemeService? _themeService;
+    private int _maxToasts = 5;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ToastService"/> class.
+    /// </summary>
+    public ToastService()
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ToastService"/> class with theme support.
+    /// </summary>
+    /// <param name="themeService">The theme service that loads the FluentDialogs theme.</param>
+    public ToastService(IFluentDialogThemeService themeService)
+    {
+        _themeService = themeService ?? throw new ArgumentNullException(nameof(themeService));
+    }
 
     /// <inheritdoc/>
     public ToastPosition DefaultPosition { get; set; } = ToastPosition.TopRight;
 
     /// <inheritdoc/>
-    public int MaxToasts { get; set; } = 5;
+    public int MaxToasts
+    {
+        get => _maxToasts;
+        set => _maxToasts = Math.Max(1, value);
+    }
 
     /// <inheritdoc/>
     public void Show(ToastOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
-
-        var dispatcher = Application.Current?.Dispatcher;
-
-        if (dispatcher == null)
-        {
-            throw new InvalidOperationException(
-                "Cannot show toast: Application.Current is null. " +
-                "Ensure the WPF application is running before displaying toasts.");
-        }
-
-        if (dispatcher.CheckAccess())
-        {
-            ShowInternal(options);
-        }
-        else
-        {
-            dispatcher.BeginInvoke(DispatcherPriority.Normal, () => ShowInternal(options));
-        }
+        RunOnUiThread(() => ShowInternal(options));
     }
 
     /// <inheritdoc/>
-    public void ShowInfo(string message, string? title = null, TimeSpan? duration = null)
-    {
-        Show(new ToastOptions
-        {
-            Message = message,
-            Title = title,
-            Type = ToastType.Info,
-            Duration = duration ?? TimeSpan.FromSeconds(4),
-            Position = DefaultPosition
-        });
-    }
+    public void ShowInfo(string message, string? title = null, TimeSpan? duration = null) =>
+        Show(Create(ToastType.Info, message, title, duration ?? TimeSpan.FromSeconds(4)));
 
     /// <inheritdoc/>
-    public void ShowSuccess(string message, string? title = null, TimeSpan? duration = null)
-    {
-        Show(new ToastOptions
-        {
-            Message = message,
-            Title = title,
-            Type = ToastType.Success,
-            Duration = duration ?? TimeSpan.FromSeconds(4),
-            Position = DefaultPosition
-        });
-    }
+    public void ShowSuccess(string message, string? title = null, TimeSpan? duration = null) =>
+        Show(Create(ToastType.Success, message, title, duration ?? TimeSpan.FromSeconds(4)));
 
     /// <inheritdoc/>
-    public void ShowWarning(string message, string? title = null, TimeSpan? duration = null)
-    {
-        Show(new ToastOptions
-        {
-            Message = message,
-            Title = title,
-            Type = ToastType.Warning,
-            Duration = duration ?? TimeSpan.FromSeconds(4),
-            Position = DefaultPosition
-        });
-    }
+    public void ShowWarning(string message, string? title = null, TimeSpan? duration = null) =>
+        Show(Create(ToastType.Warning, message, title, duration ?? TimeSpan.FromSeconds(5)));
 
     /// <inheritdoc/>
-    public void ShowError(string message, string? title = null, TimeSpan? duration = null)
-    {
-        Show(new ToastOptions
-        {
-            Message = message,
-            Title = title,
-            Type = ToastType.Error,
-            Duration = duration ?? TimeSpan.FromSeconds(5),
-            Position = DefaultPosition
-        });
-    }
+    public void ShowError(string message, string? title = null, TimeSpan? duration = null) =>
+        Show(Create(ToastType.Error, message, title, duration ?? TimeSpan.FromSeconds(6)));
 
     /// <inheritdoc/>
     public void CloseAll()
     {
-        var dispatcher = Application.Current?.Dispatcher;
-
-        if (dispatcher?.CheckAccess() == true)
+        RunOnUiThread(() =>
         {
-            _containerWindow?.CloseAllToasts();
-        }
-        else
-        {
-            dispatcher?.BeginInvoke(DispatcherPriority.Normal, () => _containerWindow?.CloseAllToasts());
-        }
+            foreach (var container in _containers.Values.ToList())
+            {
+                container.CloseAllToasts();
+            }
+        });
     }
+
+    private ToastOptions Create(ToastType type, string message, string? title, TimeSpan duration) => new()
+    {
+        Message = message,
+        Title = title,
+        Type = type,
+        Duration = duration,
+        Position = DefaultPosition
+    };
 
     private void ShowInternal(ToastOptions options)
     {
-        lock (_lock)
+        ThemeBootstrap.Ensure(_themeService);
+
+        if (!_containers.TryGetValue(options.Position, out var container))
         {
-            EnsureContainerWindow();
-            _containerWindow!.AddToast(options, MaxToasts);
+            container = new ToastContainerWindow { Position = options.Position };
+            var position = options.Position;
+            container.Closed += (_, _) => _containers.Remove(position);
+            _containers[position] = container;
+
+            // A hidden container still counts as an open window, which would keep the app alive
+            // after the main window closes (ShutdownMode.OnLastWindowClose). Close it with the main window.
+            if (Application.Current?.MainWindow is { } mainWindow && mainWindow != container)
+            {
+                var target = container;
+                mainWindow.Closed += (_, _) => target.Close();
+            }
         }
+
+        container.AddToast(options, MaxToasts);
     }
 
-    private void EnsureContainerWindow()
+    private static void RunOnUiThread(Action action)
     {
-        if (_containerWindow == null || !_containerWindow.IsLoaded)
+        var dispatcher = Application.Current?.Dispatcher
+            ?? throw new InvalidOperationException(
+                "Cannot show toast: Application.Current is null. " +
+                "Ensure the WPF application is running before displaying toasts.");
+
+        if (dispatcher.CheckAccess())
         {
-            _containerWindow = new ToastContainerWindow
-            {
-                Position = DefaultPosition
-            };
+            action();
+        }
+        else
+        {
+            dispatcher.BeginInvoke(DispatcherPriority.Normal, action);
         }
     }
 }

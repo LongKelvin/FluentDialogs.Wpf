@@ -1,47 +1,51 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net9.0-windows</TargetFramework>
+    <!-- net8.0 covers apps on .NET 8 and 9; net10.0 is the current LTS. -->
+    <TargetFrameworks>net8.0-windows;net10.0-windows</TargetFrameworks>
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>12.0</LangVersion>
     <RootNamespace>FluentDialogs</RootNamespace>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <TreatWarningsAsErrors Condition="'$(Configuration)' == 'Release'">true</TreatWarningsAsErrors>
   </PropertyGroup>
 
   <PropertyGroup>
     <PackageId>FluentDialogs.Wpf</PackageId>
-    <Version>2.0.0</Version>
+    <Version>2.1.0</Version>
     <Authors>Long Kelvin</Authors>
     <Company>Long Kelvin</Company>
     <Product>FluentDialogs.Wpf</Product>
-    <Description>Modern, injectable WPF dialog library with Windows 11 Fluent Design. Fully themeable v2 architecture with custom presets, semantic tokens, accent colors, and MVVM-first approach. Replaces System.Windows.MessageBox.</Description>
-    <PackageTags>wpf;dialog;messagebox;fluent;windows11;mvvm;di;dependency-injection;theming;custom-presets</PackageTags>
+    <Description>Windows 11 Fluent dialogs for WPF: a drop-in, async, MVVM-friendly replacement for MessageBox. Includes input with validation, selection, dropdown, license, auto-close, progress and toast notifications; light/dark/system themes, accent colors, custom presets and localization.</Description>
+    <PackageTags>wpf;dialog;messagebox;fluent;windows11;mvvm;di;dependency-injection;toast;notification;progress;theming;dark-mode</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/LongKelvin/FluentDialogs.Wpf</PackageProjectUrl>
     <RepositoryUrl>https://github.com/LongKelvin/FluentDialogs.Wpf</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageReleaseNotes>v2.0.0 — Theming Engine &amp; Fluent Design Overhaul
+    <PackageReleaseNotes>v2.1.0 — Fluent 2 redesign, fixes and new features. See CHANGELOG.md for details.
 
-New Features:
-• Custom Theming Engine — IFluentDialogThemeService with 30+ semantic tokens, custom XAML presets, accent colors, and runtime token overrides
-• Windows 11 Fluent Design Icons — Composite DrawingGroup icons (filled circle + white symbol)
-• Dropdown Dialogs — DropdownAsync&lt;T&gt; for combobox-style selection
-• Resizable Dialogs — IsResizable option for license/content dialogs
-• Fluent Builder Extensions — WithDropdown&lt;T&gt;, WithResizable
-• Custom Presets — Load brand-specific XAML presets at runtime (ApplyCustomPreset)
-• Accent Color API — SetAccentColor with auto-derived hover/pressed states
-• PresetChanged Event — Subscribe to theme switch notifications
+Highlights:
+• Redesigned dialogs, progress window and toasts to the Windows 11 Fluent 2 ContentDialog anatomy
+• Theme-aware status icons; keyboard focus rings; Fluent text fields, checkbox, list and scrollbar
+• MessageBoxTheme.System follows Windows light/dark live; UseSystemAccentColor follows the Windows accent
+• Input validation (InputValidator, InputIsRequired, InputMaxLength, multi-line)
+• DialogStrings for localization; CancellationToken support; owner dimming; system sounds
+• Toast actions (Undo), pause-on-hover countdown, per-position stacks, multi-monitor placement
+• Fixed: UI hang when MaxToasts was exceeded, license "scroll to accept" never enforced, crash when the
+  theme was not merged in App.xaml, progress token disposed on close, and more</PackageReleaseNotes>
+    <Copyright>Copyright © Long Kelvin</Copyright>
 
-Breaking Changes:
-• Theming architecture fully reworked (v1 compat layer included via LegacyThemeServiceAdapter)
-• New service registration: services.AddFluentDialogs() now registers IFluentDialogThemeService
-
-Full Changelog: https://github.com/LongKelvin/FluentDialogs.Wpf/compare/v1.1.0...v2.0.0</PackageReleaseNotes>
+    <!-- Reproducible, debuggable packages -->
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
   </PropertyGroup>
 
   <ItemGroup>
@@ -49,16 +53,21 @@ Full Changelog: https://github.com/LongKelvin/FluentDialogs.Wpf/compare/v1.1.0..
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="9.0.0" />
+    <!-- Lowest supported version so consumers on 8.x, 9.x and 10.x all resolve cleanly. -->
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="8.0.2" />
   </ItemGroup>
 
-  <!-- Exclude Demo project files from this project -->
   <ItemGroup>
-    <Compile Remove="Demo\**" />
-    <Page Remove="Demo\**" />
-    <ApplicationDefinition Remove="Demo\**" />
-    <None Remove="Demo\**" />
-    <EmbeddedResource Remove="Demo\**" />
+    <InternalsVisibleTo Include="FluentDialogs.Wpf.Tests" />
+  </ItemGroup>
+
+  <!-- The library sits at the repo root: keep the demo and tests out of its globs. -->
+  <ItemGroup>
+    <Compile Remove="Demo\**;tests\**;artifacts\**" />
+    <Page Remove="Demo\**;tests\**" />
+    <ApplicationDefinition Remove="Demo\**;tests\**" />
+    <None Remove="Demo\**;tests\**;artifacts\**" />
+    <EmbeddedResource Remove="Demo\**;tests\**" />
   </ItemGroup>
 
 </Project>

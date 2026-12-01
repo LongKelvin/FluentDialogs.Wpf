@@ -17,5 +17,6 @@
     <converters:InverseBoolConverter x:Key="InverseBoolConverter"/>
     <converters:SizeToContentConverter x:Key="SizeToContentConverter"/>
     <converters:ColorContrastConverter x:Key="ColorContrastConverter"/>
+    <converters:ColorToBrushConverter x:Key="ColorToBrushConverter"/>
 
 </ResourceDictionary>

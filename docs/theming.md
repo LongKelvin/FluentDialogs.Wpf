@@ -148,12 +148,14 @@ Or at runtime:
 _theme.SetAccentColor(Color.FromRgb(128, 0, 128)); // Purple brand
 ```
 
-This overrides the following semantic tokens:
-- `FDSemInteractiveDefault` — The accent color
-- `FDSemInteractiveHover` — 15% darker
-- `FDSemInteractivePressed` — 25% darker
-- `FDSemLinkDefault` — Same as accent
-- `FDSemLinkHover` — Same as hover
+This derives the following semantic tokens the way Fluent does, so the result works on both light and dark surfaces:
+- `FDSemInteractiveDefault`: the accent color
+- `FDSemInteractiveHover`: the accent at 90% over the surface
+- `FDSemInteractivePressed`: the accent at 80% over the surface
+- `FDSemOnInteractive`: black or white, whichever has more contrast with the accent
+- `FDSemLinkDefault` / `FDSemLinkHover`: the accent, adjusted to at least 4.5:1 contrast with the surface
+
+The accent is re-derived when you switch presets. To follow the Windows accent instead, call `UseSystemAccentColor()` (see [Theme Synchronization](#theme-synchronization)). Explicit `SetToken` overrides always win over derived values.
 
 ---
 
@@ -230,77 +232,101 @@ Override semantic tokens after merging the theme entry point:
 
 ## Semantic Token Reference
 
-All `FDSem*` tokens and their purpose. Override these to customize the look.
+All `FDSem*` tokens and what they color. Override these to customize the look. Values follow the Windows 11 Fluent 2 palette.
 
 ### Surface
 
-| Token Key | Description | Light Default | Dark Default |
-|-----------|-------------|---------------|--------------|
-| `FDSemSurfacePrimary` | Dialog/toast backgrounds | `#F3F3F3` | `#2D2D2D` |
-| `FDSemSurfaceSecondary` | Secondary panels, inputs | `#FAFAFA` | `#383838` |
-| `FDSemSurfaceOverlay` | Overlay/shadow backgrounds | `#20000000` | `#40000000` |
+| Token Key | Used for | Light | Dark |
+|-----------|----------|-------|------|
+| `FDSemSurfacePrimary` | Dialog, toast and progress backgrounds | `#FFFFFF` | `#2B2B2B` |
+| `FDSemSurfaceSecondary` | Detail panels, lists | `#FAFAFA` | `#333333` |
+| `FDSemSurfaceFooter` *(2.1, optional)* | Button band at the bottom of dialogs | `#F3F3F3` | `#202020` |
+| `FDSemSurfaceOverlay` | Smoke layer over the owner window | `#4D000000` | `#4D000000` |
 
 ### On Surface (Text)
 
-| Token Key | Description | Light Default | Dark Default |
-|-----------|-------------|---------------|--------------|
-| `FDSemOnSurfacePrimary` | Primary text | `#1B1B1B` | `#F5F5F5` |
-| `FDSemOnSurfaceSecondary` | Secondary/hint text | `#605E5C` | `#C8C6C4` |
+| Token Key | Used for | Light | Dark |
+|-----------|----------|-------|------|
+| `FDSemOnSurfacePrimary` | Titles and body text | `#1B1B1B` | `#FFFFFF` |
+| `FDSemOnSurfaceSecondary` | Hints, captions, toast messages | `#616161` | `#CFCFCF` |
 
-### Interactive (Accent / Primary Buttons)
+### Interactive (Accent)
 
-| Token Key | Description | Light Default | Dark Default |
-|-----------|-------------|---------------|--------------|
-| `FDSemInteractiveDefault` | Primary button background, links | `#005FB8` | `#60CDFF` |
-| `FDSemInteractiveHover` | Interactive hover state | `#004E99` | `#4DC4FF` |
-| `FDSemInteractivePressed` | Interactive pressed state | `#003E7E` | `#3ABCFF` |
-| `FDSemOnInteractive` | Text on interactive surfaces | `#FFFFFF` | `#003E7E` |
+| Token Key | Used for | Light | Dark |
+|-----------|----------|-------|------|
+| `FDSemInteractiveDefault` | Primary buttons, focus underline, selection pill | `#005FB8` | `#60CDFF` |
+| `FDSemInteractiveHover` | Primary hover | `#196FBF` | `#5BBDEA` |
+| `FDSemInteractivePressed` | Primary pressed | `#337FC6` | `#55ADD5` |
+| `FDSemOnInteractive` | Text on primary and danger buttons | `#FFFFFF` | `#000000` |
 
-### Neutral (Default Buttons)
+`SetAccentColor` and `UseSystemAccentColor` set all four, plus the link colors, from one color.
 
-| Token Key | Description | Light Default | Dark Default |
-|-----------|-------------|---------------|--------------|
-| `FDSemNeutralDefault` | Default button background | `#FDFDFD` | `#454545` |
-| `FDSemNeutralHover` | Default button hover | `#F5F5F5` | `#505050` |
-| `FDSemNeutralPressed` | Default button pressed | `#E8E8E8` | `#3D3D3D` |
+### Neutral (Standard Buttons and Fields)
 
-### Status Colors
+| Token Key | Used for | Light | Dark |
+|-----------|----------|-------|------|
+| `FDSemNeutralDefault` | Standard buttons, text fields | `#FBFBFB` | `#373737` |
+| `FDSemNeutralHover` | Hover | `#F5F5F5` | `#3D3D3D` |
+| `FDSemNeutralPressed` | Pressed | `#EEEEEE` | `#303030` |
 
-| Token Key | Description | Light Default | Dark Default |
-|-----------|-------------|---------------|--------------|
-| `FDSemStatusError` | Error/danger color | `#C42B1C` | `#FF99A4` |
-| `FDSemStatusErrorSubtle` | Error background tint | `#FDE7E9` | `#442726` |
-| `FDSemOnStatusError` | Text on error surfaces | `#FFFFFF` | `#1B1B1B` |
-| `FDSemStatusErrorHover` | Error hover state | `#A31A0E` | `#E68790` |
-| `FDSemStatusErrorPressed` | Error pressed state | `#8A130A` | `#CC767E` |
-| `FDSemStatusWarning` | Warning color | `#F7630C` | `#FCB828` |
-| `FDSemStatusWarningSubtle` | Warning background tint | `#FFF4CE` | `#433519` |
-| `FDSemStatusSuccess` | Success color | `#0F7B0F` | `#6CCB5F` |
-| `FDSemStatusSuccessSubtle` | Success background tint | `#DFF6DD` | `#393D1B` |
-| `FDSemStatusInfo` | Info color | `#005FB8` | `#60CDFF` |
+### Status
 
-### Border & Shadow
+| Token Key | Used for | Light | Dark |
+|-----------|----------|-------|------|
+| `FDSemStatusError` | Error icon, danger button, validation underline | `#C42B1C` | `#FF99A4` |
+| `FDSemStatusErrorSubtle` | Exception card background | `#FDE7E9` | `#442726` |
+| `FDSemOnStatusError` | Error text (validation, exception type) | `#A4262C` | `#FF99A4` |
+| `FDSemStatusErrorHover` | Danger hover | `#B02719` | `#E88A95` |
+| `FDSemStatusErrorPressed` | Danger pressed | `#9C2316` | `#CC7A83` |
+| `FDSemStatusWarning` | Warning icon | `#9D5D00` | `#FCE100` |
+| `FDSemStatusWarningSubtle` | Warning tint | `#FFF4CE` | `#433519` |
+| `FDSemStatusSuccess` | Success icon | `#0F7B0F` | `#6CCB5F` |
+| `FDSemStatusSuccessSubtle` | Success tint | `#DFF6DD` | `#393D1B` |
+| `FDSemStatusInfo` | Info icon | `#005FB8` | `#60CDFF` |
+| `FDSemStatusInfoSubtle` *(2.1, optional)* | Info tint | `#EEF4FA` | `#2C3A44` |
+| `FDSemOnStatusSolid` *(2.1, optional)* | Glyph drawn on status icons | `#FFFFFF` | `#000000` |
 
-| Token Key | Description | Light Default | Dark Default |
-|-----------|-------------|---------------|--------------|
-| `FDSemBorderDefault` | Standard borders | `#E1DFDD` | `#3E3E3E` |
-| `FDSemBorderStrong` | Emphasized borders | `#8A8886` | `#6E6E6E` |
-| `FDSemShadow` | Drop shadow color | `#29000000` | `#47000000` |
+### Border, Focus and Shadow
+
+| Token Key | Used for | Light | Dark |
+|-----------|----------|-------|------|
+| `FDSemBorderDefault` | Card, button and field borders | `#E5E5E5` | `#3D3D3D` |
+| `FDSemBorderStrong` | Field underline, checkbox border, scrollbar thumb | `#8A8A8A` | `#9A9A9A` |
+| `FDSemFocusStroke` *(2.1, optional)* | Keyboard focus ring | `#1B1B1B` | `#FFFFFF` |
+| `FDSemShadow` | Elevation shadow color | `#000000` | `#000000` |
 
 ### Link
 
-| Token Key | Description | Light Default | Dark Default |
-|-----------|-------------|---------------|--------------|
-| `FDSemLinkDefault` | Hyperlink color | `#005FB8` | `#60CDFF` |
-| `FDSemLinkHover` | Hyperlink hover | `#004E99` | `#4DC4FF` |
+| Token Key | Used for | Light | Dark |
+|-----------|----------|-------|------|
+| `FDSemLinkDefault` | Hyperlinks, "Show details" | `#005FB8` | `#99EBFF` |
+| `FDSemLinkHover` | Hyperlink hover | `#003E92` | `#60CDFF` |
 
-### Close Button
+### Subtle Buttons (Close, Copy, List Hover)
 
-| Token Key | Description | Light Default | Dark Default |
-|-----------|-------------|---------------|--------------|
-| `FDSemCloseHover` | Close button hover background | `#E81123` | `#E81123` |
-| `FDSemClosePressed` | Close button pressed background | `#F1707A` | `#C50F1F` |
-| `FDSemOnClose` | Close button hover/pressed text | `#FFFFFF` | `#FFFFFF` |
+| Token Key | Used for | Light | Dark |
+|-----------|----------|-------|------|
+| `FDSemCloseHover` | Subtle button hover, list item hover | `#EBEBEB` | `#3A3A3A` |
+| `FDSemClosePressed` | Subtle button pressed | `#E0E0E0` | `#333333` |
+| `FDSemOnClose` | Reserved for custom templates | `#1B1B1B` | `#FFFFFF` |
+
+### Optional tokens and older presets
+
+Tokens marked *optional* were added in 2.1. When a custom preset leaves them out, the theme service derives them from the preset's other colors:
+- The footer is a slightly darker shade of the surface.
+- Icon glyphs pick black or white by contrast.
+- The focus ring uses the primary text color.
+
+Presets written for 2.0 keep working unchanged.
+
+### Layout, type and motion tokens
+
+Spacing, radius, elevation, sizes and durations live in `_Layout.xaml`; fonts, sizes and weights live in `_Typography.xaml`. Override any of them in `App.xaml` after the theme dictionary, for example:
+
+```xml
+<CornerRadius x:Key="FDRadiusMd">4</CornerRadius>
+<FontFamily x:Key="FDTypeFontFamily">Inter, Segoe UI</FontFamily>
+```
 
 ---
 
@@ -386,58 +412,32 @@ _theme.ApplyCustomPreset(
 
 ## Theme Synchronization
 
-### Sync with System Theme
+### Follow the Windows Theme
 
-Detect and sync with the Windows system theme:
+Since 2.1 this is built in. Apply `MessageBoxTheme.System`, and dialogs switch between Light and Dark when the user changes **Settings › Personalization › Colors › Choose your mode**:
 
 ```csharp
-using Microsoft.Win32;
+// At startup
+services.AddFluentDialogs(o => o.DefaultPreset = MessageBoxTheme.System);
 
-public class ThemeManager
-{
-    private readonly IFluentDialogThemeService _theme;
+// Or at runtime
+theme.ApplyPreset(MessageBoxTheme.System);
 
-    public ThemeManager(IFluentDialogThemeService theme)
-    {
-        _theme = theme;
-
-        // Apply initial theme
-        ApplySystemTheme();
-
-        // Listen for system theme changes
-        SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
-    }
-
-    private void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
-    {
-        if (e.Category == UserPreferenceCategory.General)
-        {
-            ApplySystemTheme();
-        }
-    }
-
-    private void ApplySystemTheme()
-    {
-        var isDark = IsSystemDarkTheme();
-        _theme.ApplyPreset(isDark ? MessageBoxTheme.Dark : MessageBoxTheme.Light);
-    }
-
-    private static bool IsSystemDarkTheme()
-    {
-        try
-        {
-            using var key = Registry.CurrentUser.OpenSubKey(
-                @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
-            var value = key?.GetValue("AppsUseLightTheme");
-            return value is int intValue && intValue == 0;
-        }
-        catch
-        {
-            return false;
-        }
-    }
-}
+theme.IsFollowingSystemTheme; // true
+theme.CurrentPreset;          // the resolved Light or Dark
 ```
+
+`PresetChanged` fires each time Windows switches, so your own UI can follow along. Applying `Light`, `Dark` or a custom preset stops following the system.
+
+### Follow the Windows Accent Color
+
+```csharp
+services.AddFluentDialogs(o => o.UseSystemAccentColor = true);
+// or
+theme.UseSystemAccentColor();
+```
+
+The library uses the accent shade Windows itself uses for each mode: a darker shade on light surfaces and a lighter one on dark. It updates when the user changes the accent. `SetAccentColor` or `ClearOverrides` turns it off.
 
 ### Persist Theme Preference
 

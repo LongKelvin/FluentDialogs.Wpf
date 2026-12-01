@@ -67,4 +67,25 @@ public interface IProgressController
     /// </summary>
     /// <returns>A task that completes when the dialog is closed.</returns>
     Task CloseAsync();
+
+    /// <summary>
+    /// Sets the secondary line under the progress bar (for example, the current file name).
+    /// Pass <c>null</c> to hide it. Thread-safe.
+    /// </summary>
+    /// <param name="detail">The detail text.</param>
+    void SetDetail(string? detail) { }
+
+    /// <summary>
+    /// Updates progress and message in one call. Thread-safe.
+    /// </summary>
+    /// <param name="value">The progress value (0-100).</param>
+    /// <param name="message">The new message, or <c>null</c> to keep the current one.</param>
+    void Report(double value, string? message = null)
+    {
+        SetProgress(value);
+        if (message != null)
+        {
+            SetMessage(message);
+        }
+    }
 }

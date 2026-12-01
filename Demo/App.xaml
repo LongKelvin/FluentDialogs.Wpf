@@ -4,13 +4,221 @@
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <!-- 
-                    v2 Theme System — single entry point.
-                    Contains all layers: Primitives → Semantics → Brushes → Typography → Layout → Controls → Legacy compat.
-                    Default preset is Light. Use IFluentDialogThemeService.ApplyPreset() to switch at runtime.
+                <!--
+                    FluentDialogs theme (optional since 2.1: the library loads it on first use).
+                    The demo merges it so its own UI can use the same FDBrush* tokens and
+                    follow every preset, accent and override live.
                 -->
                 <ResourceDictionary Source="pack://application:,,,/FluentDialogs.Wpf;component/Themes/FluentDialogs.Theme.xaml"/>
             </ResourceDictionary.MergedDictionaries>
+
+            <!--
+                Demo UI styles. They live in this dictionary (not a separate merged file) so they
+                can be BasedOn the library's Fluent styles with StaticResource.
+            -->
+
+            <BooleanToVisibilityConverter x:Key="BoolToVisConverter"/>
+
+            <!-- Window background: the Windows 11 app layer (same tone as the dialog footer). -->
+            <Style x:Key="AppWindowStyle" TargetType="Window">
+                <Setter Property="Background" Value="{DynamicResource FDBrushSurfaceFooter}"/>
+                <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
+                <Setter Property="FontFamily" Value="{DynamicResource FDTypeFontFamily}"/>
+                <Setter Property="UseLayoutRounding" Value="True"/>
+            </Style>
+
+            <!-- Card on top of the app layer -->
+            <Style x:Key="CardStyle" TargetType="Border">
+                <Setter Property="Background" Value="{DynamicResource FDBrushSurfacePrimary}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource FDBrushBorderDefault}"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="CornerRadius" Value="8"/>
+                <Setter Property="Padding" Value="24,20"/>
+                <Setter Property="Margin" Value="0,0,0,12"/>
+            </Style>
+
+            <!-- Typography -->
+            <Style x:Key="PageTitleStyle" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{DynamicResource FDTypeFontFamilyDisplay}"/>
+                <Setter Property="FontSize" Value="28"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+                <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
+            </Style>
+
+            <Style x:Key="PageSubtitleStyle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="14"/>
+                <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfaceSecondary}"/>
+                <Setter Property="TextWrapping" Value="Wrap"/>
+                <Setter Property="Margin" Value="0,6,0,0"/>
+            </Style>
+
+            <Style x:Key="SectionHeaderStyle" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{DynamicResource FDTypeFontFamilyDisplay}"/>
+                <Setter Property="FontSize" Value="16"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+                <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
+                <Setter Property="Margin" Value="0,0,0,4"/>
+            </Style>
+
+            <Style x:Key="DescriptionStyle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="13"/>
+                <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfaceSecondary}"/>
+                <Setter Property="TextWrapping" Value="Wrap"/>
+                <Setter Property="LineHeight" Value="20"/>
+            </Style>
+
+            <Style x:Key="CaptionHeaderStyle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="12"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+                <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfaceSecondary}"/>
+            </Style>
+
+            <!-- Buttons: the library's Fluent styles with demo spacing -->
+            <Style x:Key="DemoButtonStyle" TargetType="Button" BasedOn="{StaticResource FDButtonDefaultStyle}">
+                <Setter Property="MinWidth" Value="0"/>
+                <Setter Property="Padding" Value="14,5,14,6"/>
+                <Setter Property="Margin" Value="0,0,8,8"/>
+            </Style>
+
+            <Style x:Key="PrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource FDButtonPrimaryStyle}">
+                <Setter Property="MinWidth" Value="0"/>
+                <Setter Property="Padding" Value="14,5,14,6"/>
+                <Setter Property="Margin" Value="0,0,8,8"/>
+            </Style>
+
+            <!-- Navigation item (Windows 11 NavigationView): subtle fill and an accent pill when selected -->
+            <Style x:Key="NavItemStyle" TargetType="RadioButton">
+                <Setter Property="GroupName" Value="Navigation"/>
+                <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
+                <Setter Property="FontSize" Value="14"/>
+                <Setter Property="Margin" Value="0,0,0,4"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="FocusVisualStyle" Value="{StaticResource FDFocusVisualStyle}"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="RadioButton">
+                            <Border x:Name="bg" Background="Transparent" CornerRadius="4" Height="36">
+                                <Grid>
+                                    <Border x:Name="pill" Width="3" Height="16" CornerRadius="1.5"
+                                            HorizontalAlignment="Left" VerticalAlignment="Center"
+                                            Background="{DynamicResource FDBrushInteractiveDefault}"
+                                            Visibility="Collapsed"/>
+                                    <ContentPresenter Margin="16,0,12,0" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="bg" Property="Background" Value="{DynamicResource FDBrushCloseHover}"/>
+                                </Trigger>
+                                <Trigger Property="IsChecked" Value="True">
+                                    <Setter TargetName="bg" Property="Background" Value="{DynamicResource FDBrushCloseHover}"/>
+                                    <Setter TargetName="pill" Property="Visibility" Value="Visible"/>
+                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- Segmented control item (theme switcher) -->
+            <Style x:Key="SegmentStyle" TargetType="RadioButton">
+                <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfaceSecondary}"/>
+                <Setter Property="FontSize" Value="13"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="FocusVisualStyle" Value="{StaticResource FDFocusVisualStyle}"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="RadioButton">
+                            <Border x:Name="bg" Background="Transparent" CornerRadius="4" Padding="0,5,0,6" Margin="2">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
+                                </Trigger>
+                                <Trigger Property="IsChecked" Value="True">
+                                    <Setter TargetName="bg" Property="Background" Value="{DynamicResource FDBrushSurfacePrimary}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
+                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- Small accent badge -->
+            <Style x:Key="BadgeStyle" TargetType="Border">
+                <Setter Property="Background" Value="{DynamicResource FDBrushInteractiveDefault}"/>
+                <Setter Property="CornerRadius" Value="4"/>
+                <Setter Property="Padding" Value="6,2,6,3"/>
+                <Setter Property="HorizontalAlignment" Value="Left"/>
+            </Style>
+
+            <!-- Preset card (Theming page) -->
+            <Style x:Key="PresetCardStyle" TargetType="Button">
+                <Setter Property="Padding" Value="0"/>
+                <Setter Property="Margin" Value="0,0,12,12"/>
+                <Setter Property="MinWidth" Value="140"/>
+                <Setter Property="MinHeight" Value="100"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource FDBrushBorderDefault}"/>
+                <Setter Property="FocusVisualStyle" Value="{StaticResource FDFocusVisualStyle}"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="border"
+                                    Background="{DynamicResource FDBrushSurfacePrimary}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="8"
+                                    SnapsToDevicePixels="True"
+                                    ClipToBounds="True">
+                                <ContentPresenter/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource FDBrushInteractiveDefault}"/>
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource FDBrushInteractivePressed}"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- Color swatch -->
+            <Style x:Key="SwatchStyle" TargetType="Border">
+                <Setter Property="Width" Value="32"/>
+                <Setter Property="Height" Value="32"/>
+                <Setter Property="CornerRadius" Value="6"/>
+                <Setter Property="Margin" Value="0,0,8,0"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource FDBrushBorderDefault}"/>
+            </Style>
+
+            <!-- Code / token chip -->
+            <Style x:Key="CodeBlockStyle" TargetType="Border">
+                <Setter Property="Background" Value="{DynamicResource FDBrushSurfaceSecondary}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource FDBrushBorderDefault}"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="CornerRadius" Value="6"/>
+                <Setter Property="Padding" Value="16,12"/>
+                <Setter Property="Margin" Value="0,8,0,0"/>
+            </Style>
+
+            <!-- Text field (demo inputs) -->
+            <Style x:Key="DemoTextBoxStyle" TargetType="TextBox" BasedOn="{StaticResource FDTextBoxStyle}">
+                <Setter Property="FontSize" Value="13"/>
+                <Setter Property="VerticalContentAlignment" Value="Center"/>
+            </Style>
+
+            <!-- Fluent scrollbars inside the demo window -->
+            <Style x:Key="DemoScrollBarStyle" TargetType="ScrollBar" BasedOn="{StaticResource FDScrollBarStyle}"/>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

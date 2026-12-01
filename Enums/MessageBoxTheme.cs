@@ -13,5 +13,11 @@ public enum MessageBoxTheme
     /// <summary>
     /// Dark theme with dark background and light text.
     /// </summary>
-    Dark
+    Dark,
+
+    /// <summary>
+    /// Follows the Windows app mode (Settings › Personalization › Colors) and switches
+    /// between <see cref="Light"/> and <see cref="Dark"/> live when the user changes it.
+    /// </summary>
+    System
 }

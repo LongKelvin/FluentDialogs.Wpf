@@ -4,7 +4,7 @@ This guide will help you integrate FluentDialogs.Wpf into your WPF application.
 
 ## Prerequisites
 
-- .NET 9.0 or later
+- .NET 8 or later (the package targets `net8.0-windows` and `net10.0-windows`)
 - Windows Desktop Runtime
 - A WPF application project
 
@@ -69,9 +69,9 @@ This registers:
 | `IToastService` | Non-blocking toast notifications |
 | `IMessageBoxThemeService` | Legacy v1 theme adapter (backward compatible) |
 
-### 2. Merge Theme Resources
+### 2. Merge Theme Resources (optional)
 
-In your `App.xaml`, add the **single** theme entry point:
+The theme loads itself the first time a dialog or toast is shown. Merge it in `App.xaml` only when your own windows use the `FDBrush*` resources, or when you want it ready before the first dialog:
 
 ```xml
 <Application x:Class="YourApp.App"

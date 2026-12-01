@@ -49,6 +49,7 @@
         <ResourceDictionary Source="/FluentDialogs.Wpf;component/Themes/Controls/Toast.xaml"/>
         <ResourceDictionary Source="/FluentDialogs.Wpf;component/Themes/Controls/Inputs.xaml"/>
         <ResourceDictionary Source="/FluentDialogs.Wpf;component/Themes/Controls/Icons.xaml"/>
+        <ResourceDictionary Source="/FluentDialogs.Wpf;component/Themes/Controls/ScrollBar.xaml"/>
 
         <!-- Layer 8: Legacy v1 backward-compatible key aliases -->
         <ResourceDictionary Source="/FluentDialogs.Wpf;component/Themes/Legacy/v1-compat.xaml"/>

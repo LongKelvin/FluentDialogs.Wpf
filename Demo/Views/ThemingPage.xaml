@@ -8,152 +8,9 @@
              d:DataContext="{d:DesignInstance Type=vm:ThemingViewModel, IsDesignTimeCreatable=False}">
 
     <UserControl.Resources>
-        <!-- Card Style (matches MainWindow) -->
-        <Style x:Key="CardStyle" TargetType="Border">
-            <Setter Property="Background" Value="{DynamicResource FDBrushSurfacePrimary}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource FDBrushBorderDefault}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="8"/>
-            <Setter Property="Padding" Value="20"/>
-            <Setter Property="Margin" Value="0,0,0,16"/>
-        </Style>
-
-        <!-- Section Header -->
-        <Style x:Key="SectionHeaderStyle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="16"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
-            <Setter Property="Margin" Value="0,0,0,4"/>
-        </Style>
-
-        <!-- Description -->
-        <Style x:Key="DescriptionStyle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="13"/>
-            <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfaceSecondary}"/>
-            <Setter Property="TextWrapping" Value="Wrap"/>
-            <Setter Property="LineHeight" Value="20"/>
-        </Style>
-
-        <!-- Demo Button -->
-        <Style x:Key="DemoButtonStyle" TargetType="Button">
-            <Setter Property="Padding" Value="16,10"/>
-            <Setter Property="Margin" Value="0,0,8,8"/>
-            <Setter Property="Background" Value="{DynamicResource FDBrushNeutralDefault}"/>
-            <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource FDBrushBorderDefault}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="border"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="6"
-                                Padding="{TemplateBinding Padding}"
-                                SnapsToDevicePixels="true">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="border" Property="Background" Value="{DynamicResource FDBrushNeutralHover}"/>
-                                <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource FDBrushBorderStrong}"/>
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="border" Property="Background" Value="{DynamicResource FDBrushNeutralPressed}"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <!-- Primary Button -->
-        <Style x:Key="PrimaryButtonStyle" TargetType="Button">
-            <Setter Property="Padding" Value="16,10"/>
-            <Setter Property="Margin" Value="0,0,8,8"/>
-            <Setter Property="Background" Value="{DynamicResource FDBrushInteractiveDefault}"/>
-            <Setter Property="Foreground" Value="{DynamicResource FDBrushOnInteractive}"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="border"
-                                Background="{TemplateBinding Background}"
-                                CornerRadius="6"
-                                Padding="{TemplateBinding Padding}"
-                                SnapsToDevicePixels="true">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="border" Property="Background" Value="{DynamicResource FDBrushInteractiveHover}"/>
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="border" Property="Background" Value="{DynamicResource FDBrushInteractivePressed}"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <!-- Preset Card Button -->
-        <Style x:Key="PresetCardStyle" TargetType="Button">
-            <Setter Property="Padding" Value="0"/>
-            <Setter Property="Margin" Value="0,0,12,12"/>
-            <Setter Property="MinWidth" Value="140"/>
-            <Setter Property="MinHeight" Value="100"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="BorderThickness" Value="2"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource FDBrushBorderDefault}"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="border"
-                                Background="{DynamicResource FDBrushSurfacePrimary}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="10"
-                                Padding="0"
-                                SnapsToDevicePixels="true"
-                                ClipToBounds="True">
-                            <ContentPresenter/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource FDBrushInteractiveDefault}"/>
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource FDBrushInteractivePressed}"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <!-- Color Swatch -->
-        <Style x:Key="SwatchStyle" TargetType="Border">
-            <Setter Property="Width" Value="32"/>
-            <Setter Property="Height" Value="32"/>
-            <Setter Property="CornerRadius" Value="6"/>
-            <Setter Property="Margin" Value="0,0,8,0"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource FDBrushBorderDefault}"/>
-        </Style>
-
-        <!-- Code Block -->
-        <Style x:Key="CodeBlockStyle" TargetType="Border">
-            <Setter Property="Background" Value="{DynamicResource FDBrushSurfaceSecondary}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource FDBrushBorderDefault}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="6"/>
-            <Setter Property="Padding" Value="16,12"/>
-            <Setter Property="Margin" Value="0,8,0,0"/>
-        </Style>
+        <!-- Shared demo styles live in App.xaml. Scope Fluent text fields and scrollbars to this page. -->
+        <Style TargetType="TextBox" BasedOn="{StaticResource DemoTextBoxStyle}"/>
+        <Style TargetType="ScrollBar" BasedOn="{StaticResource DemoScrollBarStyle}"/>
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,0">
@@ -161,13 +18,9 @@
 
             <!-- Header -->
             <StackPanel Margin="0,0,0,24">
-                <TextBlock Text="Custom Theming &amp; Presets"
-                           FontSize="28" FontWeight="Bold"
-                           Foreground="{DynamicResource FDBrushOnSurfacePrimary}"/>
-                <TextBlock Text="Demonstrates how to adapt FluentDialogs to match your application's brand identity"
-                           FontSize="14"
-                           Foreground="{DynamicResource FDBrushOnSurfaceSecondary}"
-                           Margin="0,4,0,0"/>
+                <TextBlock Text="Theming and presets" Style="{StaticResource PageTitleStyle}"/>
+                <TextBlock Text="Match dialogs to your app: follow Windows, set a brand accent, load a preset or override single tokens. Every change applies live, including to this window."
+                           Style="{StaticResource PageSubtitleStyle}"/>
             </StackPanel>
 
             <!-- Status Bar -->
@@ -199,13 +52,13 @@
                 <StackPanel>
                     <TextBlock Text="1. Built-in Presets" Style="{StaticResource SectionHeaderStyle}"/>
                     <TextBlock Style="{StaticResource DescriptionStyle}"
-                               Text="FluentDialogs ships with Light and Dark presets. Switch with a single line of code."/>
+                               Text="Light and Dark ship with the library. System follows the Windows light/dark setting and switches live when the user changes it."/>
 
                     <Border Style="{StaticResource CodeBlockStyle}">
                         <TextBlock FontFamily="Cascadia Code,Consolas,Courier New" FontSize="12.5"
                                    Foreground="{DynamicResource FDBrushOnSurfacePrimary}">
-                            <Run Text="// Switch to Dark theme — one line" Foreground="{DynamicResource FDBrushOnSurfaceSecondary}"/><LineBreak/>
-                            <Run Text="_themeService.ApplyPreset(MessageBoxTheme.Dark);"/>
+                            <Run Text="// One line. System follows Windows and updates live." Foreground="{DynamicResource FDBrushOnSurfaceSecondary}"/><LineBreak/>
+                            <Run Text="_themeService.ApplyPreset(MessageBoxTheme.System);"/>
                         </TextBlock>
                     </Border>
 
@@ -221,9 +74,9 @@
                                         </LinearGradientBrush>
                                     </Border.Background>
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                        <Ellipse Width="16" Height="16" Fill="#0078D4" Margin="0,0,4,0"/>
-                                        <Ellipse Width="16" Height="16" Fill="#107C10" Margin="0,0,4,0"/>
-                                        <Ellipse Width="16" Height="16" Fill="#D13438"/>
+                                        <Ellipse Width="16" Height="16" Fill="#005FB8" Margin="0,0,4,0"/>
+                                        <Ellipse Width="16" Height="16" Fill="#0F7B0F" Margin="0,0,4,0"/>
+                                        <Ellipse Width="16" Height="16" Fill="#C42B1C"/>
                                     </StackPanel>
                                 </Border>
                                 <TextBlock Text="Light" FontWeight="SemiBold" HorizontalAlignment="Center" 
@@ -236,16 +89,36 @@
                         <!-- Dark preset card -->
                         <Button Style="{StaticResource PresetCardStyle}" Command="{Binding ApplyDarkPresetCommand}">
                             <StackPanel>
-                                <Border Height="50" CornerRadius="8,8,0,0" Background="#2D2D2D">
+                                <Border Height="50" CornerRadius="8,8,0,0" Background="#2B2B2B">
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                                         <Ellipse Width="16" Height="16" Fill="#60CDFF" Margin="0,0,4,0"/>
                                         <Ellipse Width="16" Height="16" Fill="#6CCB5F" Margin="0,0,4,0"/>
-                                        <Ellipse Width="16" Height="16" Fill="#F1707B"/>
+                                        <Ellipse Width="16" Height="16" Fill="#FF99A4"/>
                                     </StackPanel>
                                 </Border>
                                 <TextBlock Text="Dark" FontWeight="SemiBold" HorizontalAlignment="Center" 
                                            Margin="0,8,0,0" Foreground="{DynamicResource FDBrushOnSurfacePrimary}"/>
-                                <TextBlock Text="Built-in" FontSize="11" HorizontalAlignment="Center" 
+                                <TextBlock Text="Built-in" FontSize="11" HorizontalAlignment="Center"
+                                           Margin="0,2,0,8" Foreground="{DynamicResource FDBrushOnSurfaceSecondary}"/>
+                            </StackPanel>
+                        </Button>
+
+                        <!-- System preset card: half light, half dark -->
+                        <Button Style="{StaticResource PresetCardStyle}" Command="{Binding ApplySystemPresetCommand}">
+                            <StackPanel>
+                                <Grid Height="50">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition/>
+                                        <ColumnDefinition/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" Background="#F3F3F3" CornerRadius="8,0,0,0"/>
+                                    <Border Grid.Column="1" Background="#202020" CornerRadius="0,8,0,0"/>
+                                    <Ellipse Grid.ColumnSpan="2" Width="16" Height="16" Fill="#005FB8"
+                                             HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Grid>
+                                <TextBlock Text="System" FontWeight="SemiBold" HorizontalAlignment="Center"
+                                           Margin="0,8,0,0" Foreground="{DynamicResource FDBrushOnSurfacePrimary}"/>
+                                <TextBlock Text="Follows Windows" FontSize="11" HorizontalAlignment="Center"
                                            Margin="0,2,0,8" Foreground="{DynamicResource FDBrushOnSurfaceSecondary}"/>
                             </StackPanel>
                         </Button>
@@ -391,13 +264,14 @@
                 <StackPanel>
                     <TextBlock Text="3. Accent / Brand Color" Style="{StaticResource SectionHeaderStyle}"/>
                     <TextBlock Style="{StaticResource DescriptionStyle}"
-                               Text="The simplest way to brand dialogs — provide your primary brand color. The service automatically derives hover (-15%) and pressed (-30%) states from it. Works with any active preset."/>
+                               Text="The simplest way to brand dialogs: give one color. Hover and pressed states are blended over the surface the way Fluent does it, text on the accent is picked by contrast, and links are adjusted to stay readable. Works with any preset, light or dark."/>
 
                     <Border Style="{StaticResource CodeBlockStyle}">
                         <TextBlock FontFamily="Cascadia Code,Consolas,Courier New" FontSize="12.5"
                                    Foreground="{DynamicResource FDBrushOnSurfacePrimary}">
-                            <Run Text="// Set brand color — hover/pressed auto-derived" Foreground="{DynamicResource FDBrushOnSurfaceSecondary}"/><LineBreak/>
-                            <Run Text="_themeService.SetAccentColor(Color.FromRgb(0xD8, 0x3B, 0x01));"/>
+                            <Run Text="// Your brand color, or the one the user picked in Windows" Foreground="{DynamicResource FDBrushOnSurfaceSecondary}"/><LineBreak/>
+                            <Run Text="_themeService.SetAccentColor(Color.FromRgb(0xD8, 0x3B, 0x01));"/><LineBreak/>
+                            <Run Text="_themeService.UseSystemAccentColor();"/>
                         </TextBlock>
                     </Border>
 
@@ -429,6 +303,7 @@
                                 <TextBlock Text="Rose" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
+                        <Button Style="{StaticResource DemoButtonStyle}" Command="{Binding UseWindowsAccentCommand}" Content="Windows accent"/>
                     </WrapPanel>
 
                     <!-- Custom hex input -->
@@ -436,11 +311,7 @@
                                Foreground="{DynamicResource FDBrushOnSurfacePrimary}"/>
                     <StackPanel Orientation="Horizontal">
                         <TextBox Text="{Binding AccentColorHex, UpdateSourceTrigger=PropertyChanged}" 
-                                 Width="120" Height="32" FontSize="14" Padding="8,4"
-                                 VerticalContentAlignment="Center"
-                                 Background="{DynamicResource FDBrushSurfaceSecondary}"
-                                 Foreground="{DynamicResource FDBrushOnSurfacePrimary}"
-                                 BorderBrush="{DynamicResource FDBrushBorderDefault}"/>
+                                 Width="120"/>
                         <Button Content="Apply Accent" Command="{Binding ApplyAccentColorCommand}"
                                 Style="{StaticResource PrimaryButtonStyle}" Margin="8,0,0,0"/>
                     </StackPanel>
@@ -479,22 +350,12 @@
 
                         <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,8,0">
                             <TextBlock Text="Token Key:" FontSize="12" Foreground="{DynamicResource FDBrushOnSurfaceSecondary}" Margin="0,0,0,4"/>
-                            <TextBox Text="{Binding TokenOverrideKey, UpdateSourceTrigger=PropertyChanged}" 
-                                     Height="32" FontSize="13" Padding="8,4"
-                                     VerticalContentAlignment="Center"
-                                     Background="{DynamicResource FDBrushSurfaceSecondary}"
-                                     Foreground="{DynamicResource FDBrushOnSurfacePrimary}"
-                                     BorderBrush="{DynamicResource FDBrushBorderDefault}"/>
+                            <TextBox Text="{Binding TokenOverrideKey, UpdateSourceTrigger=PropertyChanged}"/>
                         </StackPanel>
 
                         <StackPanel Grid.Row="0" Grid.Column="1" Margin="0,0,8,0">
                             <TextBlock Text="Color:" FontSize="12" Foreground="{DynamicResource FDBrushOnSurfaceSecondary}" Margin="0,0,0,4"/>
-                            <TextBox Text="{Binding TokenOverrideValue, UpdateSourceTrigger=PropertyChanged}" 
-                                     Height="32" FontSize="13" Padding="8,4"
-                                     VerticalContentAlignment="Center"
-                                     Background="{DynamicResource FDBrushSurfaceSecondary}"
-                                     Foreground="{DynamicResource FDBrushOnSurfacePrimary}"
-                                     BorderBrush="{DynamicResource FDBrushBorderDefault}"/>
+                            <TextBox Text="{Binding TokenOverrideValue, UpdateSourceTrigger=PropertyChanged}"/>
                         </StackPanel>
 
                         <StackPanel Grid.Row="0" Grid.Column="2" VerticalAlignment="Bottom">
@@ -522,6 +383,14 @@
                         <Border Style="{StaticResource CodeBlockStyle}" Margin="0,0,8,0" Padding="10,6">
                             <TextBlock FontFamily="Cascadia Code,Consolas" FontSize="11" Foreground="{DynamicResource FDBrushOnSurfaceSecondary}"
                                        Text="FDSemStatusError ← error/danger"/>
+                        </Border>
+                        <Border Style="{StaticResource CodeBlockStyle}" Margin="0,8,8,0" Padding="10,6">
+                            <TextBlock FontFamily="Cascadia Code,Consolas" FontSize="11" Foreground="{DynamicResource FDBrushOnSurfaceSecondary}"
+                                       Text="FDSemSurfaceFooter ← button band (2.1)"/>
+                        </Border>
+                        <Border Style="{StaticResource CodeBlockStyle}" Margin="0,8,8,0" Padding="10,6">
+                            <TextBlock FontFamily="Cascadia Code,Consolas" FontSize="11" Foreground="{DynamicResource FDBrushOnSurfaceSecondary}"
+                                       Text="FDSemFocusStroke ← focus ring (2.1)"/>
                         </Border>
                     </WrapPanel>
 

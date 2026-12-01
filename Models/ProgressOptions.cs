@@ -59,6 +59,18 @@ public class ProgressOptions
     /// Gets the preferred width of the dialog in device-independent pixels.
     /// </summary>
     public double? Width { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the owner window is disabled (and dimmed) while the
+    /// progress window is open, so the user cannot start another action mid-operation.
+    /// Defaults to <c>true</c>.
+    /// </summary>
+    public bool BlockOwner { get; init; } = true;
+
+    /// <summary>
+    /// Gets an optional secondary line shown under the progress bar (for example, the current file name).
+    /// </summary>
+    public string? Detail { get; init; }
 }
 
 /// <summary>

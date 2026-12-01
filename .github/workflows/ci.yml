@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 env:
-  DOTNET_VERSION: "9.0.x"
+  DOTNET_VERSION: "10.0.x"
   CONFIGURATION: Release
 
 jobs:
@@ -40,6 +40,17 @@ jobs:
 
       - name: Build demo app
         run: dotnet build Demo/FluentDialogs.Demo.csproj -c ${{ env.CONFIGURATION }} --no-restore
+
+      - name: Run tests
+        run: dotnet test tests/FluentDialogs.Wpf.Tests/FluentDialogs.Wpf.Tests.csproj -c ${{ env.CONFIGURATION }} --no-restore --logger "trx;LogFileName=test-results.trx" --results-directory TestResults
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: TestResults/*.trx
+          retention-days: 14
 
       - name: Pack NuGet package
         run: dotnet pack FluentDialogs.Wpf.csproj -c ${{ env.CONFIGURATION }} --no-build -o artifacts

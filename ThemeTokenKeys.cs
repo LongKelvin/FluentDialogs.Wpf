@@ -60,6 +60,20 @@ public static class ThemeTokenKeys
     public const string ClosePressed = "FDSemClosePressed";
     public const string OnClose = "FDSemOnClose";
 
+    // ═══════════════ v2.1 (optional: derived when a preset omits them) ═══════════════
+
+    /// <summary>Footer band behind the dialog buttons.</summary>
+    public const string SurfaceFooter = "FDSemSurfaceFooter";
+
+    /// <summary>Subtle informational tint.</summary>
+    public const string StatusInfoSubtle = "FDSemStatusInfoSubtle";
+
+    /// <summary>Glyph color drawn on solid status colors (icons).</summary>
+    public const string OnStatusSolid = "FDSemOnStatusSolid";
+
+    /// <summary>Keyboard focus ring.</summary>
+    public const string FocusStroke = "FDSemFocusStroke";
+
     // ═══════════════ Brush Keys (public API) ═══════════════
     public static class Brushes
     {
@@ -98,6 +112,10 @@ public static class ThemeTokenKeys
         public const string CloseHover = "FDBrushCloseHover";
         public const string ClosePressed = "FDBrushClosePressed";
         public const string OnClose = "FDBrushOnClose";
+        public const string SurfaceFooter = "FDBrushSurfaceFooter";
+        public const string StatusInfoSubtle = "FDBrushStatusInfoSubtle";
+        public const string OnStatusSolid = "FDBrushOnStatusSolid";
+        public const string FocusStroke = "FDBrushFocusStroke";
     }
 
     /// <summary>
@@ -118,5 +136,13 @@ public static class ThemeTokenKeys
         Shadow,
         LinkDefault, LinkHover,
         CloseHover, ClosePressed, OnClose
+    ];
+
+    /// <summary>
+    /// Tokens added in v2.1. Presets may omit them; the theme service derives suitable values.
+    /// </summary>
+    public static readonly string[] OptionalSemanticKeys =
+    [
+        SurfaceFooter, StatusInfoSubtle, OnStatusSolid, FocusStroke
     ];
 }

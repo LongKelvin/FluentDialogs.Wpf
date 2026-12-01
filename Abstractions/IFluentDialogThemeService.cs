@@ -62,6 +62,24 @@ public interface IFluentDialogThemeService
     /// </summary>
     /// <param name="target">The target ResourceDictionary to load into. If null, uses Application.Current.Resources.</param>
     void EnsureThemeLoaded(ResourceDictionary? target = null);
+
+    /// <summary>
+    /// Gets a value indicating whether the theme follows the Windows app mode
+    /// (set by applying <see cref="MessageBoxTheme.System"/>).
+    /// When true, <see cref="CurrentPreset"/> reports the resolved Light or Dark preset.
+    /// </summary>
+    bool IsFollowingSystemTheme => false;
+
+    /// <summary>
+    /// Gets the display name of the active custom preset, or null when a built-in preset is active.
+    /// </summary>
+    string? CurrentCustomPresetName => null;
+
+    /// <summary>
+    /// Uses the Windows accent color and keeps it in sync when the user changes it.
+    /// Call <see cref="SetAccentColor"/> or <see cref="ClearOverrides"/> to stop.
+    /// </summary>
+    void UseSystemAccentColor() => throw new NotSupportedException();
 }
 
 /// <summary>

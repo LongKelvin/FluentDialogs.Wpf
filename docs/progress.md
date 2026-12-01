@@ -83,6 +83,8 @@ var result = await _messageBox.RunWithProgressAsync(
 | `InitialProgress` | `double` | `0` | Starting progress value |
 | `Owner` | `Window?` | `null` | Owner window |
 | `Width` | `double?` | `null` | Fixed dialog width |
+| `Detail` | `string?` | `null` | Secondary line under the bar, e.g. the current file *(2.1)* |
+| `BlockOwner` | `bool` | `true` | Disables and dims the owner window while the operation runs *(2.1)* |
 
 ### Indeterminate Progress
 
@@ -153,9 +155,19 @@ controller.SetMessage("Processing file 5 of 10...");
 // Switch between indeterminate and determinate
 controller.SetIndeterminate(false);
 
+// Progress and message in one call (2.1)
+controller.Report(60, "Uploading photos…");
+
+// Secondary line under the bar; null hides it (2.1)
+controller.SetDetail("IMG_0412.jpg");
+
 // Close dialog when done
 await controller.CloseAsync();
 ```
+
+Every method is thread-safe and never blocks the caller. Updates from background threads are posted to the UI thread. `CloseAsync` can be called more than once, and `CancellationToken` stays usable after the window closes. Alt+F4 or Escape on the progress window asks to cancel instead of closing it.
+
+`RunWithProgressAsync` returns `default` only when the user pressed Cancel. Any other `OperationCanceledException` is rethrown.
 
 ---
 

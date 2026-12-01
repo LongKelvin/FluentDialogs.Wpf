@@ -82,6 +82,19 @@ public partial class ThemingViewModel : ObservableObject
         LastAction = "Applied built-in Dark preset via ApplyPreset(MessageBoxTheme.Dark)";
     }
 
+    /// <summary>
+    /// Follows the Windows light/dark setting, live.
+    /// </summary>
+    [RelayCommand]
+    private void ApplySystemPreset()
+    {
+        // === HOW TO: Follow the Windows theme ===
+        _themeService.ApplyPreset(MessageBoxTheme.System);
+
+        ActivePresetName = $"System (now {_themeService.CurrentPreset})";
+        LastAction = "Applied ApplyPreset(MessageBoxTheme.System). Change Windows light/dark mode to see it follow.";
+    }
+
     // ═══════════════════════════════════════════════════════════════
     // Section 2: Custom Presets (XAML ResourceDictionary files)
     // ═══════════════════════════════════════════════════════════════
@@ -180,7 +193,7 @@ public partial class ThemingViewModel : ObservableObject
         {
             // === HOW TO: Set brand/accent color ===
             // This is the easiest way to brand dialogs — just provide your primary color.
-            // The service automatically derives hover (-15%) and pressed (-30%) states.
+            // Hover/pressed are blended over the surface; text on the accent is picked by contrast.
             var color = (Color)ColorConverter.ConvertFromString(AccentColorHex);
             _themeService.SetAccentColor(color);
 
@@ -191,6 +204,15 @@ public partial class ThemingViewModel : ObservableObject
         {
             _toast.ShowError($"Invalid color: {AccentColorHex}");
         }
+    }
+
+    /// <summary>Uses the accent color chosen in Windows settings and keeps it in sync.</summary>
+    [RelayCommand]
+    private void UseWindowsAccent()
+    {
+        // === HOW TO: Follow the Windows accent color ===
+        _themeService.UseSystemAccentColor();
+        LastAction = "Accent follows Windows (UseSystemAccentColor)";
     }
 
     /// <summary>Quick accent: Microsoft Blue</summary>
@@ -488,9 +510,15 @@ public partial class ThemingViewModel : ObservableObject
 
     private void OnPresetChanged(object? sender, ThemePresetChangedEventArgs e)
     {
-        if (!string.IsNullOrEmpty(e.CustomPresetName))
+        if (_themeService.IsFollowingSystemTheme)
         {
-            ActivePresetName = $"{e.CustomPresetName} (Custom)";
+            ActivePresetName = $"System (now {e.NewPreset})";
+            return;
         }
+
+        // Also reflects changes made from the sidebar switcher.
+        ActivePresetName = string.IsNullOrEmpty(e.CustomPresetName)
+            ? e.NewPreset == MessageBoxTheme.Light ? "Light (Default)" : e.NewPreset.ToString()
+            : $"{e.CustomPresetName} (Custom)";
     }
 }

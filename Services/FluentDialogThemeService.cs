@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Linq;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -13,23 +9,23 @@ namespace FluentDialogs.Services;
 
 /// <summary>
 /// v2 implementation of the FluentDialogs theme service.
-/// Manages preset switching, accent color, and runtime token overrides.
-/// Thread-safe: all mutations verify UI-thread affinity.
+/// Manages preset switching (including following the Windows app mode), accent color,
+/// and runtime token overrides.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Presets and runtime overrides are injected into <c>FluentDialogs.Theme.xaml</c>'s own
-/// <see cref="ResourceDictionary.MergedDictionaries"/>.
+/// Presets, derived tokens and runtime overrides are injected into <c>FluentDialogs.Theme.xaml</c>'s own
+/// <see cref="ResourceDictionary.MergedDictionaries"/>, in that order (later wins).
 /// </para>
 /// <para>
-/// <b>Important WPF limitation:</b> <c>DynamicResource</c> expressions on <c>SolidColorBrush.Color</c>
-/// inside a <see cref="ResourceDictionary"/> do NOT re-evaluate when the referenced Color resource changes,
-/// because <c>Freezable</c> objects without a visual-tree mentor don't receive resource-change notifications.
-/// To work around this, <see cref="SyncBrushColors"/> is called after every mutation to programmatically
-/// push resolved Color values onto each brush object.
+/// <b>WPF limitation:</b> <c>DynamicResource</c> on <c>SolidColorBrush.Color</c> inside a
+/// <see cref="ResourceDictionary"/> does not re-evaluate when the referenced Color changes, because
+/// Freezables without a visual-tree mentor get no resource-change notifications. <c>SyncBrushColors</c>
+/// runs after every mutation and pushes the resolved colors onto each brush.
 /// </para>
+/// <para>All public members must be called on the UI thread.</para>
 /// </remarks>
-public sealed class FluentDialogThemeService : IFluentDialogThemeService
+public sealed class FluentDialogThemeService : IFluentDialogThemeService, IDisposable
 {
     private static readonly Uri LightPresetUri =
         new("pack://application:,,,/FluentDialogs.Wpf;component/Themes/Presets/Light.xaml", UriKind.Absolute);
@@ -40,12 +36,11 @@ public sealed class FluentDialogThemeService : IFluentDialogThemeService
     private static readonly Uri ThemeEntryUri =
         new("pack://application:,,,/FluentDialogs.Wpf;component/Themes/FluentDialogs.Theme.xaml", UriKind.Absolute);
 
-    /// <summary>Substring used to detect FluentDialogs.Theme.xaml already loaded from App.xaml.</summary>
     private const string ThemeEntryFileName = "FluentDialogs.Theme.xaml";
 
     /// <summary>
-    /// Complete mapping of every SolidColorBrush key → its corresponding semantic Color key.
-    /// Covers both the v2 FDBrush* layer and the v1-compat legacy brush aliases.
+    /// Every SolidColorBrush key mapped to the semantic Color key it renders.
+    /// Covers the v2 FDBrush* layer and the v1-compat legacy aliases.
     /// </summary>
     private static readonly (string BrushKey, string ColorKey)[] BrushColorMappings =
     [
@@ -80,6 +75,10 @@ public sealed class FluentDialogThemeService : IFluentDialogThemeService
         (ThemeTokenKeys.Brushes.CloseHover, ThemeTokenKeys.CloseHover),
         (ThemeTokenKeys.Brushes.ClosePressed, ThemeTokenKeys.ClosePressed),
         (ThemeTokenKeys.Brushes.OnClose, ThemeTokenKeys.OnClose),
+        (ThemeTokenKeys.Brushes.SurfaceFooter, ThemeTokenKeys.SurfaceFooter),
+        (ThemeTokenKeys.Brushes.StatusInfoSubtle, ThemeTokenKeys.StatusInfoSubtle),
+        (ThemeTokenKeys.Brushes.OnStatusSolid, ThemeTokenKeys.OnStatusSolid),
+        (ThemeTokenKeys.Brushes.FocusStroke, ThemeTokenKeys.FocusStroke),
 
         // ── v1-compat legacy brush aliases (Legacy/v1-compat.xaml) ──
         ("DialogBackgroundBrush", ThemeTokenKeys.SurfacePrimary),
@@ -117,27 +116,49 @@ public sealed class FluentDialogThemeService : IFluentDialogThemeService
     ];
 
     private readonly FluentDialogOptions _options;
+    private readonly ResourceDictionary _derivedTokens = new();
     private readonly ResourceDictionary _runtimeOverrides = new();
+    private readonly SystemThemeWatcher _systemWatcher = new();
 
-    /// <summary>
-    /// The FluentDialogs.Theme.xaml dictionary instance.
-    /// Presets and runtime overrides are added to THIS dictionary's MergedDictionaries.
-    /// </summary>
     private ResourceDictionary? _themeDict;
-
     private ResourceDictionary? _activePresetDict;
     private ResourceDictionary? _target;
+    private Color? _accentColor;
+    private bool _useSystemAccent;
+    private bool _followSystem;
     private bool _isLoaded;
+    private bool _disposed;
 
+    /// <inheritdoc/>
     public MessageBoxTheme CurrentPreset { get; private set; }
 
+    /// <inheritdoc/>
+    public bool IsFollowingSystemTheme => _followSystem;
+
+    /// <inheritdoc/>
+    public string? CurrentCustomPresetName { get; private set; }
+
+    /// <inheritdoc/>
     public event EventHandler<ThemePresetChangedEventArgs>? PresetChanged;
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="FluentDialogThemeService"/> class.
+    /// </summary>
+    /// <param name="options">The theming options.</param>
     public FluentDialogThemeService(FluentDialogOptions options)
     {
         _options = options ?? throw new ArgumentNullException(nameof(options));
-        CurrentPreset = options.DefaultPreset;
+        _followSystem = options.DefaultPreset == MessageBoxTheme.System && options.CustomPresetUri is null;
+        CurrentPreset = Resolve(options.DefaultPreset);
+        _accentColor = options.AccentColor;
+        _useSystemAccent = options.UseSystemAccentColor && !options.AccentColor.HasValue;
+        _systemWatcher.Changed += OnSystemThemeChanged;
     }
+
+    /// <summary>
+    /// Gets a value indicating whether the theme has been loaded into the application resources.
+    /// </summary>
+    public bool IsLoaded => _isLoaded;
 
     /// <inheritdoc/>
     public void EnsureThemeLoaded(ResourceDictionary? target = null)
@@ -150,7 +171,7 @@ public sealed class FluentDialogThemeService : IFluentDialogThemeService
             ?? throw new InvalidOperationException(
                 "Application.Current.Resources is not available. Provide a target ResourceDictionary explicitly.");
 
-        // 1. Find FluentDialogs.Theme.xaml already loaded from App.xaml, or load it ourselves
+        // 1. Find FluentDialogs.Theme.xaml already merged from App.xaml, or merge it ourselves.
         _themeDict = FindExistingThemeDict(_target);
         if (_themeDict is null)
         {
@@ -158,32 +179,27 @@ public sealed class FluentDialogThemeService : IFluentDialogThemeService
             _target.MergedDictionaries.Add(_themeDict);
         }
 
-        // 2. Apply the configured default preset INSIDE the theme dictionary
-        var presetUri = _options.CustomPresetUri ?? GetBuiltInPresetUri(_options.DefaultPreset);
+        // 2. Preset → derived tokens → runtime overrides (last wins).
+        var presetUri = _options.CustomPresetUri ?? GetBuiltInPresetUri(CurrentPreset);
         _activePresetDict = new ResourceDictionary { Source = presetUri };
         _themeDict.MergedDictionaries.Add(_activePresetDict);
-
-        // 3. Add runtime overrides dictionary (always last = highest priority)
+        _themeDict.MergedDictionaries.Add(_derivedTokens);
         _themeDict.MergedDictionaries.Add(_runtimeOverrides);
 
-        // 4. Apply accent color if configured
-        if (_options.AccentColor.HasValue)
+        if (_options.CustomPresetUri is not null)
         {
-            ApplyAccentColorInternal(_options.AccentColor.Value);
+            CurrentCustomPresetName = _options.CustomPresetUri.OriginalString;
         }
 
-        // 5. Apply any initial token overrides
         foreach (var kvp in _options.TokenOverrides)
         {
             _runtimeOverrides[kvp.Key] = kvp.Value;
         }
 
         _isLoaded = true;
+        UpdateSystemWatcher();
+        Refresh();
 
-        // 6. Push resolved Color values onto every brush (WPF Freezable workaround)
-        SyncBrushColors();
-
-        // 7. Validate in debug builds
         ThemeValidator.ValidateIfDebug(_target);
     }
 
@@ -193,15 +209,9 @@ public sealed class FluentDialogThemeService : IFluentDialogThemeService
         VerifyUIThread();
         EnsureLoaded();
 
-        var oldPreset = CurrentPreset;
-        var presetUri = GetBuiltInPresetUri(preset);
-
-        SwapPreset(new ResourceDictionary { Source = presetUri });
-        CurrentPreset = preset;
-
-        SyncBrushColors();
-
-        PresetChanged?.Invoke(this, new ThemePresetChangedEventArgs(oldPreset, preset));
+        _followSystem = preset == MessageBoxTheme.System;
+        UpdateSystemWatcher();
+        SwitchToBuiltInPreset(Resolve(preset), force: true);
     }
 
     /// <inheritdoc/>
@@ -213,9 +223,19 @@ public sealed class FluentDialogThemeService : IFluentDialogThemeService
         ArgumentNullException.ThrowIfNull(presetUri);
 
         var oldPreset = CurrentPreset;
-        SwapPreset(new ResourceDictionary { Source = presetUri });
+        _followSystem = false;
+        UpdateSystemWatcher();
 
-        SyncBrushColors();
+        SwapPreset(new ResourceDictionary { Source = presetUri });
+        CurrentCustomPresetName = presetName ?? presetUri.OriginalString;
+
+        // Report Light/Dark from the custom preset's surface so callers can adapt their own UI.
+        if (_activePresetDict?[ThemeTokenKeys.SurfacePrimary] is Color surface)
+        {
+            CurrentPreset = ColorMath.IsLight(surface) ? MessageBoxTheme.Light : MessageBoxTheme.Dark;
+        }
+
+        Refresh();
 
         PresetChanged?.Invoke(this, new ThemePresetChangedEventArgs(oldPreset, CurrentPreset, presetName));
     }
@@ -229,7 +249,7 @@ public sealed class FluentDialogThemeService : IFluentDialogThemeService
         ArgumentException.ThrowIfNullOrWhiteSpace(tokenKey);
         _runtimeOverrides[tokenKey] = color;
 
-        SyncBrushColors();
+        Refresh();
     }
 
     /// <inheritdoc/>
@@ -238,8 +258,22 @@ public sealed class FluentDialogThemeService : IFluentDialogThemeService
         VerifyUIThread();
         EnsureLoaded();
 
-        ApplyAccentColorInternal(accentColor);
-        SyncBrushColors();
+        _accentColor = accentColor;
+        _useSystemAccent = false;
+        UpdateSystemWatcher();
+        Refresh();
+    }
+
+    /// <inheritdoc/>
+    public void UseSystemAccentColor()
+    {
+        VerifyUIThread();
+        EnsureLoaded();
+
+        _accentColor = null;
+        _useSystemAccent = true;
+        UpdateSystemWatcher();
+        Refresh();
     }
 
     /// <inheritdoc/>
@@ -249,15 +283,81 @@ public sealed class FluentDialogThemeService : IFluentDialogThemeService
         EnsureLoaded();
 
         _runtimeOverrides.Clear();
-        SyncBrushColors();
+        _accentColor = null;
+        _useSystemAccent = false;
+        UpdateSystemWatcher();
+        Refresh();
     }
 
-    // ═══════════════ Private Helpers ═══════════════
-
     /// <summary>
-    /// Swaps the active preset dictionary inside <see cref="_themeDict"/>.
-    /// Runtime overrides are removed/re-added to maintain highest priority (last position).
+    /// Stops listening for Windows theme changes.
     /// </summary>
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        _systemWatcher.Changed -= OnSystemThemeChanged;
+        _systemWatcher.Dispose();
+    }
+
+    // ═══════════════ Private helpers ═══════════════
+
+    private static MessageBoxTheme Resolve(MessageBoxTheme preset) => preset switch
+    {
+        MessageBoxTheme.System => SystemThemeWatcher.IsDarkMode() ? MessageBoxTheme.Dark : MessageBoxTheme.Light,
+        _ => preset
+    };
+
+    private void SwitchToBuiltInPreset(MessageBoxTheme resolved, bool force)
+    {
+        if (!force && resolved == CurrentPreset && CurrentCustomPresetName is null)
+        {
+            Refresh();
+            return;
+        }
+
+        var oldPreset = CurrentPreset;
+        SwapPreset(new ResourceDictionary { Source = GetBuiltInPresetUri(resolved) });
+        CurrentPreset = resolved;
+        CurrentCustomPresetName = null;
+
+        Refresh();
+
+        PresetChanged?.Invoke(this, new ThemePresetChangedEventArgs(oldPreset, resolved));
+    }
+
+    private void OnSystemThemeChanged(object? sender, EventArgs e)
+    {
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher is null || _disposed) return;
+
+        dispatcher.BeginInvoke(DispatcherPriority.Normal, () =>
+        {
+            if (_disposed || !_isLoaded) return;
+
+            if (_followSystem)
+            {
+                SwitchToBuiltInPreset(Resolve(MessageBoxTheme.System), force: false);
+            }
+            else if (_useSystemAccent)
+            {
+                Refresh();
+            }
+        });
+    }
+
+    private void UpdateSystemWatcher()
+    {
+        if (_followSystem || _useSystemAccent)
+        {
+            _systemWatcher.Start();
+        }
+        else
+        {
+            _systemWatcher.Stop();
+        }
+    }
+
     private void SwapPreset(ResourceDictionary newPreset)
     {
         if (_themeDict is null) return;
@@ -267,86 +367,118 @@ public sealed class FluentDialogThemeService : IFluentDialogThemeService
             _themeDict.MergedDictionaries.Remove(_activePresetDict);
         }
 
+        _themeDict.MergedDictionaries.Remove(_derivedTokens);
         _themeDict.MergedDictionaries.Remove(_runtimeOverrides);
 
         _activePresetDict = newPreset;
         _themeDict.MergedDictionaries.Add(_activePresetDict);
-
+        _themeDict.MergedDictionaries.Add(_derivedTokens);
         _themeDict.MergedDictionaries.Add(_runtimeOverrides);
     }
 
+    /// <summary>Recomputes derived tokens and pushes every resolved color onto its brush.</summary>
+    private void Refresh()
+    {
+        UpdateDerivedTokens();
+        SyncBrushColors();
+    }
+
     /// <summary>
-    /// Pushes resolved semantic Color values onto every known SolidColorBrush.
+    /// Fills in tokens the active preset does not define (presets written for v2.0 lack the v2.1
+    /// tokens) and the accent-derived tokens, so every combination stays legible.
     /// </summary>
-    /// <remarks>
-    /// WPF <c>DynamicResource</c> expressions on <c>Freezable.Color</c> inside a
-    /// <see cref="ResourceDictionary"/> resolve once during XAML load but never re-evaluate
-    /// when the referenced Color resource changes (because Freezables without a visual-tree
-    /// mentor don't receive resource-change notifications). This method works around that
-    /// limitation by reading the current Color value from the dictionary tree and directly
-    /// setting it on each brush's <see cref="SolidColorBrush.Color"/> property.
-    /// </remarks>
-    /// <summary>
-    /// Pushes resolved semantic Color values onto every known SolidColorBrush.
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// WPF <c>DynamicResource</c> expressions on <c>Freezable.Color</c> inside a
-    /// <see cref="ResourceDictionary"/> resolve once during XAML load but never re-evaluate
-    /// when the referenced Color resource changes (Freezables without a visual-tree
-    /// mentor don't receive resource-change notifications).
-    /// </para>
-    /// <para>
-    /// Additionally, brushes loaded from compiled BAML (pack URI) are <b>automatically frozen</b>
-    /// by WPF — their <see cref="System.Windows.Freezable.IsFrozen"/> is <c>true</c> and setting
-    /// <c>Color</c> throws. This method handles both cases:
-    /// <list type="bullet">
-    ///   <item>Frozen brush → replaced with a new unfrozen <see cref="SolidColorBrush"/> in
-    ///         <c>_themeDict</c> (direct entries shadow MergedDictionaries; DynamicResource
-    ///         holders re-resolve automatically).</item>
-    ///   <item>Unfrozen brush (already replaced on a prior call) → <c>Color</c> updated in place
-    ///         (DependencyProperty change notification triggers re-render).</item>
-    /// </list>
-    /// </para>
-    /// </remarks>
+    private void UpdateDerivedTokens()
+    {
+        if (_themeDict is null) return;
+
+        _derivedTokens.Clear();
+
+        var surface = ResolveColor(ThemeTokenKeys.SurfacePrimary, Colors.White);
+        var onSurface = ResolveColor(ThemeTokenKeys.OnSurfacePrimary, Colors.Black);
+        var isLight = ColorMath.IsLight(surface);
+
+        // Accent (explicit color or the Windows accent) → interactive and link states.
+        var accent = _accentColor ?? (_useSystemAccent ? SystemThemeWatcher.GetAccentColor(!isLight) : null);
+        if (accent is { } a)
+        {
+            // Fluent derives hover/pressed by lowering the accent's opacity over the surface.
+            SetDerived(ThemeTokenKeys.InteractiveDefault, a);
+            SetDerived(ThemeTokenKeys.InteractiveHover, ColorMath.Blend(a, surface, 0.9));
+            SetDerived(ThemeTokenKeys.InteractivePressed, ColorMath.Blend(a, surface, 0.8));
+            SetDerived(ThemeTokenKeys.OnInteractive, ColorMath.ReadableOn(a));
+
+            var link = ColorMath.EnsureContrast(a, surface, 4.5);
+            SetDerived(ThemeTokenKeys.LinkDefault, link);
+            SetDerived(ThemeTokenKeys.LinkHover, isLight ? ColorMath.Darken(link, 0.2) : ColorMath.Lighten(link, 0.2));
+        }
+
+        // Optional v2.1 tokens a custom preset may leave out.
+        if (!IsDefinedByPreset(ThemeTokenKeys.SurfaceFooter))
+        {
+            SetDerived(ThemeTokenKeys.SurfaceFooter, ColorMath.Darken(surface, isLight ? 0.047 : 0.25));
+        }
+
+        if (!IsDefinedByPreset(ThemeTokenKeys.StatusInfoSubtle))
+        {
+            var info = ResolveColor(ThemeTokenKeys.StatusInfo, Colors.SteelBlue);
+            SetDerived(ThemeTokenKeys.StatusInfoSubtle, ColorMath.Blend(info, surface, isLight ? 0.07 : 0.14));
+        }
+
+        if (!IsDefinedByPreset(ThemeTokenKeys.OnStatusSolid))
+        {
+            SetDerived(ThemeTokenKeys.OnStatusSolid, ColorMath.ReadableOn(ResolveColor(ThemeTokenKeys.StatusInfo, Colors.SteelBlue)));
+        }
+
+        if (!IsDefinedByPreset(ThemeTokenKeys.FocusStroke))
+        {
+            SetDerived(ThemeTokenKeys.FocusStroke, onSurface);
+        }
+    }
+
+    private void SetDerived(string key, Color color)
+    {
+        // Explicit runtime overrides always win over derived values.
+        if (!_runtimeOverrides.Contains(key))
+        {
+            _derivedTokens[key] = color;
+        }
+    }
+
+    private bool IsDefinedByPreset(string key) =>
+        (_activePresetDict?.Contains(key) ?? false) || _runtimeOverrides.Contains(key);
+
+    private Color ResolveColor(string key, Color fallback)
+    {
+        if (_runtimeOverrides[key] is Color o) return o;
+        if (_derivedTokens[key] is Color d) return d;
+        if (_activePresetDict?[key] is Color p) return p;
+        return _themeDict?[key] is Color t ? t : fallback;
+    }
+
     private void SyncBrushColors()
     {
         if (_themeDict is null) return;
 
         foreach (var (brushKey, colorKey) in BrushColorMappings)
         {
-            // Resolve the semantic color (searches MergedDictionaries last-to-first:
-            // _runtimeOverrides → _activePresetDict → v1-compat → … → _Semantics)
+            // Resolves through MergedDictionaries last-to-first:
+            // overrides → derived → preset → … → _Semantics.
             if (_themeDict[colorKey] is not Color resolvedColor)
                 continue;
 
-            if (_themeDict[brushKey] is SolidColorBrush brush)
+            if (_themeDict[brushKey] is SolidColorBrush brush && !brush.IsFrozen)
             {
-                if (brush.IsFrozen)
-                {
-                    // BAML-loaded brush is frozen — replace with an unfrozen copy.
-                    // Direct entries in _themeDict shadow the frozen original in
-                    // MergedDictionaries; DynamicResource holders re-resolve.
-                    _themeDict[brushKey] = new SolidColorBrush(resolvedColor);
-                }
-                else
-                {
-                    // Already unfrozen (replaced on a prior call) — update in place
-                    brush.Color = resolvedColor;
-                }
+                brush.Color = resolvedColor;
             }
             else
             {
-                // Brush doesn't exist yet — create it
+                // BAML-loaded brushes are frozen. A direct entry in _themeDict shadows the
+                // frozen original; DynamicResource holders re-resolve to the new instance.
                 _themeDict[brushKey] = new SolidColorBrush(resolvedColor);
             }
         }
     }
 
-    /// <summary>
-    /// Searches <paramref name="target"/>'s MergedDictionaries for an already-loaded
-    /// FluentDialogs.Theme.xaml (e.g., merged from App.xaml at design time).
-    /// </summary>
     private static ResourceDictionary? FindExistingThemeDict(ResourceDictionary target)
     {
         foreach (var dict in target.MergedDictionaries)
@@ -356,29 +488,8 @@ public sealed class FluentDialogThemeService : IFluentDialogThemeService
                 return dict;
             }
         }
+
         return null;
-    }
-
-    private void ApplyAccentColorInternal(Color accent)
-    {
-        var hover = DarkenColor(accent, 0.15);
-        var pressed = DarkenColor(accent, 0.30);
-
-        _runtimeOverrides[ThemeTokenKeys.InteractiveDefault] = accent;
-        _runtimeOverrides[ThemeTokenKeys.InteractiveHover] = hover;
-        _runtimeOverrides[ThemeTokenKeys.InteractivePressed] = pressed;
-        _runtimeOverrides[ThemeTokenKeys.LinkDefault] = accent;
-        _runtimeOverrides[ThemeTokenKeys.LinkHover] = hover;
-    }
-
-    private static Color DarkenColor(Color color, double factor)
-    {
-        var scale = 1.0 - Math.Clamp(factor, 0, 1);
-        return Color.FromArgb(
-            color.A,
-            (byte)(color.R * scale),
-            (byte)(color.G * scale),
-            (byte)(color.B * scale));
     }
 
     private static Uri GetBuiltInPresetUri(MessageBoxTheme preset) => preset switch

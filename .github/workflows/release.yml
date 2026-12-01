@@ -37,7 +37,7 @@ permissions:
   contents: write
 
 env:
-  DOTNET_VERSION: "9.0.x"
+  DOTNET_VERSION: "10.0.x"
   CONFIGURATION: Release
 
 jobs:
@@ -86,6 +86,9 @@ jobs:
       # ── Build & Pack ──────────────────────────────────────
       - name: Restore
         run: dotnet restore FluentDialogs.Wpf.csproj
+
+      - name: Run tests
+        run: dotnet test tests/FluentDialogs.Wpf.Tests/FluentDialogs.Wpf.Tests.csproj -c ${{ env.CONFIGURATION }}
 
       - name: Build
         run: dotnet build FluentDialogs.Wpf.csproj -c ${{ env.CONFIGURATION }} --no-restore /p:Version=${{ steps.version.outputs.VERSION }}

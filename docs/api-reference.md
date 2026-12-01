@@ -63,13 +63,16 @@ v2 theme service for preset switching, token overrides, and accent color managem
 | `SetToken(string, Color)` | Override a single semantic token at runtime |
 | `SetAccentColor(Color)` | Set the accent/brand color (derives hover/pressed states) |
 | `ClearOverrides()` | Clear all runtime token overrides, reverting to preset values |
+| `UseSystemAccentColor()` | Follow the Windows accent color, live *(2.1)* |
 | `EnsureThemeLoaded(ResourceDictionary?)` | Ensure theme resources are loaded into the target dictionary |
 
 #### Properties
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `CurrentPreset` | `MessageBoxTheme` | Currently active preset |
+| `CurrentPreset` | `MessageBoxTheme` | Active preset (the resolved Light or Dark when following the system) |
+| `IsFollowingSystemTheme` | `bool` | Whether the theme follows the Windows app mode *(2.1)* |
+| `CurrentCustomPresetName` | `string?` | Name of the active custom preset, or null *(2.1)* |
 
 #### Events
 
@@ -117,7 +120,9 @@ Controller for active progress dialogs.
 | `SetProgress(double)` | Set progress value (0-100) |
 | `SetMessage(string)` | Update displayed message |
 | `SetIndeterminate(bool)` | Toggle indeterminate mode |
-| `CloseAsync()` | Close the progress dialog |
+| `Report(double, string?)` | Set progress and, optionally, the message *(2.1)* |
+| `SetDetail(string?)` | Set or hide the line under the bar *(2.1)* |
+| `CloseAsync()` | Close the progress dialog (safe to call twice) |
 
 ---
 
@@ -143,7 +148,7 @@ Configuration for message box dialogs.
 | `MinWidth` | `double?` | `320` | Minimum width |
 | `MinHeight` | `double?` | `150` | Minimum height |
 | `MaxWidth` | `double?` | `800` | Maximum width |
-| `MaxHeight` | `double?` | `600` | Maximum height |
+| `MaxHeight` | `double?` | `720` | Maximum height |
 | `TitleBarColor` | `Color?` | `null` | Custom title bar color |
 | `CheckboxText` | `string?` | `null` | Checkbox label |
 | `CheckboxChecked` | `bool` | `false` | Initial checkbox state |
@@ -163,6 +168,14 @@ Configuration for message box dialogs.
 | `DropdownDisplayMemberPath` | `string?` | `null` | Display property for dropdown items |
 | `DropdownDefaultIndex` | `int` | `-1` | Initial dropdown selected index |
 | `IsResizable` | `bool` | `false` | Allow user to resize the dialog |
+| `InputIsRequired` | `bool` | `false` | Reject empty input *(2.1)* |
+| `InputValidator` | `Func<string, string?>?` | `null` | Return null when valid, or a message *(2.1)* |
+| `InputMaxLength` | `int` | `0` | Character limit (0 = none) *(2.1)* |
+| `InputIsMultiline` | `bool` | `false` | Multi-line text area *(2.1)* |
+| `ShowCloseButton` | `bool` | `true` | Show the header close button *(2.1)* |
+| `CancellationToken` | `CancellationToken` | `default` | Closes the dialog when cancelled *(2.1)* |
+| `PlaySound` | `bool?` | `null` | Override `FluentDialogOptions.PlaySounds` *(2.1)* |
+| `DimOwner` | `bool?` | `null` | Override `FluentDialogOptions.DimOwnerWindow` *(2.1)* |
 
 ### DialogResult / FluentDialogResult
 
@@ -178,6 +191,8 @@ Extended result from dialog operations.
 | `DropdownSelectedItem` | `object?` | Selected dropdown item |
 | `DropdownSelectedIndex` | `int` | Selected dropdown index (-1 if none) |
 | `TimedOut` | `bool` | Whether dialog timed out |
+| `WasCancelled` | `bool` | Closed by `MessageBoxOptions.CancellationToken` *(2.1)* |
+| `ClickedButton` | `MessageBoxButtonDefinition?` | The button clicked, or null *(2.1)* |
 
 ### MessageBoxButtonDefinition
 
@@ -207,6 +222,8 @@ Configuration for progress dialogs.
 | `ShowPercentage` | `bool` | `true` | Show percentage text |
 | `InitialProgress` | `double` | `0` | Initial value |
 | `Width` | `double?` | `null` | Fixed width |
+| `Detail` | `string?` | `null` | Line under the progress bar *(2.1)* |
+| `BlockOwner` | `bool` | `true` | Disable and dim the owner while running *(2.1)* |
 
 ### ToastOptions / FluentToastOptions
 
@@ -222,6 +239,10 @@ Configuration for toast notifications.
 | `Position` | `ToastPosition` | `TopRight` | Screen position |
 | `OnClick` | `Action?` | `null` | Click callback |
 | `OnClose` | `Action?` | `null` | Close callback |
+| `ActionText` | `string?` | `null` | Action button text *(2.1)* |
+| `OnAction` | `Action?` | `null` | Action button callback *(2.1)* |
+| `PauseOnHover` | `bool` | `true` | Pause countdown on hover *(2.1)* |
+| `ShowCountdown` | `bool` | `true` | Show the countdown line *(2.1)* |
 
 ### FluentDialogOptions
 
@@ -234,6 +255,10 @@ Configuration options for the v2 theming system. Passed to `AddFluentDialogs(Act
 | `CustomPresetUri` | `Uri?` | `null` | URI to a custom preset ResourceDictionary |
 | `TokenOverrides` | `Dictionary<string, Color>` | `{}` | Individual token overrides applied after preset |
 | `IncludeLegacyCompatibility` | `bool` | `true` | Include v1 backward-compat layer |
+| `UseSystemAccentColor` | `bool` | `false` | Follow the Windows accent color *(2.1)* |
+| `DimOwnerWindow` | `bool` | `true` | Dim the owner window behind dialogs *(2.1)* |
+| `PlaySounds` | `bool` | `true` | Play the Windows sound for the icon *(2.1)* |
+| `Strings` | `DialogStrings` | defaults | Localizable text *(2.1)* |
 
 ### ThemePresetChangedEventArgs
 
@@ -358,6 +383,7 @@ Available themes / presets.
 |-------|-------------|
 | `Light` | Light theme (Windows 11 style) |
 | `Dark` | Dark theme |
+| `System` | Follows the Windows light/dark setting, live *(2.1)* |
 
 ### ToastType
 
@@ -420,6 +446,20 @@ await MessageBoxBuilder.Create(_messageBoxService)
 | `WithResizable(resizable?)` | Make dialog resizable |
 | `WithTitleBarColor(Color)` | Set title bar color |
 | `WithSize(width?, height?)` | Set dimensions |
+| `WithSizeLimits(minW?, minH?, maxW?, maxH?)` | Set size limits *(2.1)* |
+| `WithException(Exception)` | Show exception details *(2.1)* |
+| `WithIconContent(Geometry)` | Custom icon *(2.1)* |
+| `WithHyperlink(text, url)` | Add a link *(2.1)* |
+| `WithTimeout(seconds, result?)` | Auto-close with countdown *(2.1)* |
+| `WithDetailedText(text, requireScroll?)` | Long scrollable text *(2.1)* |
+| `WithSelection<T>(items, path?, index?)` | List selection *(2.1)* |
+| `WithInputValidation(validator, required?)` | Validate input *(2.1)* |
+| `WithRequiredInput(bool)` | Reject empty input *(2.1)* |
+| `WithInputOptions(multiline?, maxLength?)` | Multi-line / length limit *(2.1)* |
+| `WithCloseButton(bool)` | Show or hide the close button *(2.1)* |
+| `WithCancellation(CancellationToken)` | Close from code *(2.1)* |
+| `WithSound(bool)` | Toggle the system sound *(2.1)* |
+| `WithOwnerDimming(bool)` | Toggle owner dimming *(2.1)* |
 | `OnYes(Action)` | Yes button callback |
 | `OnNo(Action)` | No button callback |
 | `OnOk(Action)` | OK button callback |

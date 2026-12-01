@@ -2,11 +2,9 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:FluentDialogs.Controls"
-        xmlns:enums="clr-namespace:FluentDialogs.Enums"
         xmlns:viewmodels="clr-namespace:FluentDialogs.ViewModels"
-        xmlns:converters="clr-namespace:FluentDialogs.Converters"
         Title="{Binding Title}"
-        Width="{Binding DialogWidth, TargetNullValue=420}"
+        Width="{Binding DialogWidth, TargetNullValue=496}"
         Height="{Binding DialogHeight, TargetNullValue=NaN}"
         MinWidth="{Binding DialogMinWidth}"
         MinHeight="{Binding DialogMinHeight}"
@@ -18,249 +16,415 @@
         AllowsTransparency="True"
         ResizeMode="NoResize"
         ShowInTaskbar="False"
-        Background="Transparent">
+        Background="Transparent"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Ideal"
+        FontFamily="{DynamicResource FDTypeFontFamily}">
+
+    <!--
+        Fluent 2 ContentDialog anatomy:
+          header  — status icon · title · subtle close button (drag to move)
+          body    — message and optional controls, indented under the title
+          footer  — tinted band with equal-width buttons; the auto-close countdown
+                    drains along its top edge.
+        Every color is a theme token. Nothing here is hardcoded.
+    -->
+
+    <Window.InputBindings>
+        <KeyBinding Key="C" Modifiers="Control" Command="{Binding CopyMessageCommand}"/>
+    </Window.InputBindings>
 
     <Window.Resources>
-        <ResourceDictionary>
-            <!--
-                v2: NO theme dictionaries merged here.
-                Theme resources come from App-level FluentDialogs.Theme.xaml.
-                Only local resources that depend on ViewModel bindings live here.
-            -->
-
-            <!-- Custom Title Bar Brush (bound to ViewModel) -->
-            <SolidColorBrush x:Key="CustomTitleBarBrush" Color="{Binding TitleBarColor, TargetNullValue={x:Static Colors.Transparent}}"/>
-        </ResourceDictionary>
+        <!-- Fluent scrollbars inside the dialog only; the host app keeps its own. -->
+        <Style TargetType="ScrollBar" BasedOn="{StaticResource FDScrollBarStyle}"/>
     </Window.Resources>
 
-    <!-- Main Window Content with Shadow + Open Animation -->
-    <Border x:Name="MainBorder"
-            Margin="16"
-            Background="{DynamicResource FDBrushSurfacePrimary}"
-            BorderBrush="{DynamicResource FDBrushBorderDefault}"
-            BorderThickness="1"
-            CornerRadius="{DynamicResource FDRadiusMd}"
-            RenderTransformOrigin="0.5,0.5">
-        <Border.RenderTransform>
-            <ScaleTransform x:Name="MainBorderScale" ScaleX="1" ScaleY="1"/>
-        </Border.RenderTransform>
-        <Border.Triggers>
-            <EventTrigger RoutedEvent="Loaded">
-                <BeginStoryboard>
-                    <Storyboard>
-                        <!-- Fade in -->
-                        <DoubleAnimation Storyboard.TargetName="MainBorder"
-                                         Storyboard.TargetProperty="Opacity"
-                                         From="0" To="1"
-                                         Duration="{StaticResource FDAnimDurationMedium}">
-                            <DoubleAnimation.EasingFunction>
-                                <CubicEase EasingMode="EaseOut"/>
-                            </DoubleAnimation.EasingFunction>
-                        </DoubleAnimation>
-                        <!-- Scale up -->
-                        <DoubleAnimation Storyboard.TargetName="MainBorderScale"
-                                         Storyboard.TargetProperty="ScaleX"
-                                         From="0.96" To="1"
-                                         Duration="{StaticResource FDAnimDurationMedium}">
-                            <DoubleAnimation.EasingFunction>
-                                <CubicEase EasingMode="EaseOut"/>
-                            </DoubleAnimation.EasingFunction>
-                        </DoubleAnimation>
-                        <DoubleAnimation Storyboard.TargetName="MainBorderScale"
-                                         Storyboard.TargetProperty="ScaleY"
-                                         From="0.96" To="1"
-                                         Duration="{StaticResource FDAnimDurationMedium}">
-                            <DoubleAnimation.EasingFunction>
-                                <CubicEase EasingMode="EaseOut"/>
-                            </DoubleAnimation.EasingFunction>
-                        </DoubleAnimation>
-                    </Storyboard>
-                </BeginStoryboard>
-            </EventTrigger>
-        </Border.Triggers>
-        <Border.Style>
-            <Style TargetType="Border">
-                <Style.Triggers>
-                    <!-- Error dialog gets red border accent -->
-                    <DataTrigger Binding="{Binding IsErrorDialog}" Value="True">
-                        <Setter Property="BorderBrush" Value="{DynamicResource FDBrushStatusError}"/>
-                        <Setter Property="BorderThickness" Value="1,1,1,3"/>
-                    </DataTrigger>
-                    <!-- Warning dialog gets orange/yellow border accent -->
-                    <DataTrigger Binding="{Binding IsWarningDialog}" Value="True">
-                        <Setter Property="BorderBrush" Value="{DynamicResource FDBrushStatusWarning}"/>
-                        <Setter Property="BorderThickness" Value="1,1,1,3"/>
-                    </DataTrigger>
-                </Style.Triggers>
-            </Style>
-        </Border.Style>
-        <Border.Effect>
-            <DropShadowEffect BlurRadius="{DynamicResource FDElevationDialogBlur}"
-                              ShadowDepth="{DynamicResource FDElevationDialogDepth}"
-                              Direction="270"
-                              Opacity="0.3"
-                              Color="{DynamicResource FDSemShadow}"/>
-        </Border.Effect>
+    <Grid x:Name="Root"
+          Margin="{DynamicResource FDSpacingDialogShadowMargin}"
+          RenderTransformOrigin="0.5,0.5">
+        <Grid.RenderTransform>
+            <ScaleTransform x:Name="RootScale" ScaleX="1" ScaleY="1"/>
+        </Grid.RenderTransform>
 
-        <Grid>
-            <Grid.RowDefinitions>
-                <!-- Title Bar -->
-                <RowDefinition Height="Auto"/>
-                <!-- Content Area -->
-                <RowDefinition Height="*"/>
-                <!-- Button Panel -->
-                <RowDefinition Height="Auto"/>
-            </Grid.RowDefinitions>
+        <!-- Elevation: the shadow lives on its own layer so text keeps crisp rendering -->
+        <Border Background="{DynamicResource FDBrushSurfacePrimary}"
+                CornerRadius="{DynamicResource FDRadiusMd}">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="{DynamicResource FDElevationDialogBlur}"
+                                  ShadowDepth="{DynamicResource FDElevationDialogDepth}"
+                                  Direction="270"
+                                  Opacity="{DynamicResource FDElevationDialogOpacity}"
+                                  Color="{DynamicResource FDSemShadow}"/>
+            </Border.Effect>
+        </Border>
 
-            <!-- Title Bar -->
-            <Border Grid.Row="0"
-                    x:Name="TitleBar"
-                    Height="{DynamicResource FDSizeTitleBarHeight}"
-                    CornerRadius="{DynamicResource FDRadiusTitleBar}"
-                    MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
-                <Border.Style>
-                    <Style TargetType="Border">
-                        <Setter Property="Background" Value="Transparent"/>
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding HasCustomTitleBarColor}" Value="True">
-                                <Setter Property="Background" Value="{StaticResource CustomTitleBarBrush}"/>
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Border.Style>
+        <Border x:Name="MainBorder"
+                Background="{DynamicResource FDBrushSurfacePrimary}"
+                BorderBrush="{DynamicResource FDBrushBorderDefault}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource FDRadiusMd}">
 
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
 
-                    <!-- Title Text -->
-                    <TextBlock Grid.Column="0"
-                               Text="{Binding Title}"
-                               FontSize="{DynamicResource FDTypeSizeTitleBar}"
-                               FontFamily="{DynamicResource FDTypeFontFamily}"
-                               FontWeight="{DynamicResource FDTypeWeightSemiBold}"
-                               VerticalAlignment="Center"
-                               Margin="16,0,0,0"
-                               TextTrimming="CharacterEllipsis">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
-                                <Style.Triggers>
-                                    <!-- Auto-adjust text color for custom title bar -->
-                                    <DataTrigger Binding="{Binding HasCustomTitleBarColor}" Value="True">
-                                        <Setter Property="Foreground" Value="{Binding TitleBarColor, Converter={StaticResource ColorContrastConverter}}"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
+                <!-- ═══════ Header ═══════ -->
+                <Border x:Name="Header"
+                        Grid.Row="0"
+                        CornerRadius="7,7,0,0"
+                        MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Background" Value="Transparent"/>
+                            <Setter Property="Padding" Value="{DynamicResource FDSpacingDialogHeader}"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasCustomTitleBarColor}" Value="True">
+                                    <Setter Property="Background" Value="{Binding TitleBarColor, Converter={StaticResource ColorToBrushConverter}}"/>
+                                    <Setter Property="Padding" Value="24,16,12,16"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
 
-                    <!-- Close Button -->
-                    <Button Grid.Column="1"
-                            x:Name="CloseButton"
-                            Click="CloseButton_Click"
-                            ToolTip="Close">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource FDCloseButtonStyle}">
-                                <Style.Triggers>
-                                    <!-- Adjust close button for custom title bar -->
-                                    <DataTrigger Binding="{Binding HasCustomTitleBarColor}" Value="True">
-                                        <Setter Property="Foreground" Value="{Binding TitleBarColor, Converter={StaticResource ColorContrastConverter}}"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                    </Button>
-                </Grid>
-            </Border>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
 
-            <!-- Content Area with Scrolling Support -->
-            <ScrollViewer Grid.Row="1"
-                          VerticalScrollBarVisibility="Auto"
-                          HorizontalScrollBarVisibility="Disabled"
-                          Margin="24,8,24,24">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <!-- Icon Column -->
-                        <ColumnDefinition Width="Auto"/>
-                        <!-- Content Column -->
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
+                        <controls:IconPresenter Grid.Column="0"
+                                                Icon="{Binding Icon}"
+                                                IconContent="{Binding IconContent}"
+                                                Width="24" Height="24"
+                                                Margin="0,2,12,0"
+                                                VerticalAlignment="Top"
+                                                AutomationProperties.Name="{Binding Icon}"/>
 
-                    <!-- Icon - Always visible, defaults to Info style when None -->
-                    <controls:IconPresenter Grid.Column="0"
-                                            Icon="{Binding Icon}"
-                                            Width="48"
-                                            Height="48"
-                                            Margin="0,0,16,0"
-                                            VerticalAlignment="Top"/>
-
-                    <!-- Text and Content Stack -->
-                    <StackPanel Grid.Column="1" VerticalAlignment="Top">
-
-                        <!-- Message Text -->
-                        <TextBlock Text="{Binding Message}"
-                                   Foreground="{DynamicResource FDBrushOnSurfacePrimary}"
-                                   FontSize="{DynamicResource FDTypeSizeMd}"
-                                   FontFamily="{DynamicResource FDTypeFontFamily}"
-                                   TextWrapping="Wrap"
-                                   Margin="0,4,0,0"/>
-
-                        <!-- Native Hyperlink -->
-                        <TextBlock Margin="0,12,0,0"
-                                   Visibility="{Binding HasHyperlink, Converter={StaticResource BoolToVisConverter}}">
-                            <Hyperlink Command="{Binding OpenHyperlinkCommand}"
-                                       Foreground="{DynamicResource FDBrushLinkDefault}">
-                                <TextBlock Text="{Binding HyperlinkText}"/>
-                            </Hyperlink>
+                        <TextBlock x:Name="TitleText"
+                                   Grid.Column="1"
+                                   Text="{Binding Title}"
+                                   Margin="0,0,8,0"
+                                   VerticalAlignment="Top"
+                                   Visibility="{Binding HasTitle, Converter={StaticResource BoolToVisConverter}}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource FDDialogTitleStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasCustomTitleBarColor}" Value="True">
+                                            <Setter Property="Foreground" Value="{Binding TitleBarColor, Converter={StaticResource ColorContrastConverter}}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
                         </TextBlock>
 
-                        <!-- Native Input Field -->
-                        <Grid Margin="0,16,0,0"
-                              Visibility="{Binding HasInput, Converter={StaticResource BoolToVisConverter}}">
-                            <TextBox x:Name="InputTextBox"
-                                     Text="{Binding InputText, UpdateSourceTrigger=PropertyChanged}"
-                                     Style="{DynamicResource FDTextBoxStyle}"
-                                     Visibility="{Binding InputIsPassword, Converter={StaticResource InverseBoolToVisConverter}, ConverterParameter=Inverse}"/>
-                            <PasswordBox x:Name="PasswordBox"
-                                         Style="{DynamicResource FDPasswordBoxStyle}"
-                                         Visibility="{Binding InputIsPassword, Converter={StaticResource BoolToVisConverter}}"/>
-                            <!-- Placeholder text -->
-                            <TextBlock Text="{Binding InputPlaceholder}"
-                                       Style="{DynamicResource FDPlaceholderTextStyle}"
-                                       Margin="10,8,0,0"
-                                       Visibility="{Binding InputText, Converter={StaticResource EmptyStringToVisibilityConverter}}"/>
-                        </Grid>
+                        <Button x:Name="CloseButton"
+                                Grid.Column="2"
+                                Margin="0,-8,0,0"
+                                VerticalAlignment="Top"
+                                Click="CloseButton_Click"
+                                ToolTip="{Binding Strings.Close}"
+                                AutomationProperties.Name="{Binding Strings.Close}"
+                                Visibility="{Binding ShowCloseButton, Converter={StaticResource BoolToVisConverter}}">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource FDCloseButtonStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasCustomTitleBarColor}" Value="True">
+                                            <Setter Property="Foreground" Value="{Binding TitleBarColor, Converter={StaticResource ColorContrastConverter}}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                    </Grid>
+                </Border>
 
-                        <!-- Native Selection List -->
-                        <ListBox Margin="0,16,0,0"
-                                 MaxHeight="200"
+                <!-- ═══════ Body ═══════ -->
+                <ScrollViewer x:Name="BodyScroller"
+                              Grid.Row="1"
+                              HorizontalScrollBarVisibility="Disabled"
+                              Focusable="False">
+                    <ScrollViewer.Style>
+                        <Style TargetType="ScrollViewer">
+                            <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+                            <Style.Triggers>
+                                <!-- Long text scrolls inside its own panel, which then fills the dialog height -->
+                                <DataTrigger Binding="{Binding HasDetailedText}" Value="True">
+                                    <Setter Property="VerticalScrollBarVisibility" Value="Disabled"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ScrollViewer.Style>
+                    <DockPanel x:Name="Body" LastChildFill="True">
+                        <DockPanel.Style>
+                            <Style TargetType="DockPanel">
+                                <!-- Indent under the title when an icon is present (24 icon + 12 gap) -->
+                                <Setter Property="Margin" Value="60,8,24,24"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasIcon}" Value="False">
+                                        <Setter Property="Margin" Value="24,8,24,24"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding HasCustomTitleBarColor}" Value="True">
+                                        <Setter Property="Margin" Value="24,20,24,24"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DockPanel.Style>
+
+                        <!-- Message (selectable, so users can copy part of it) -->
+                        <TextBox x:Name="MessageText"
+                                 DockPanel.Dock="Top"
+                                 Margin="-2,0,-2,0"
+                                 Text="{Binding Message, Mode=OneWay}"
+                                 IsReadOnly="True"
+                                 IsTabStop="False"
+                                 BorderThickness="0"
+                                 Background="Transparent"
+                                 Padding="0"
+                                 Foreground="{DynamicResource FDBrushOnSurfacePrimary}"
+                                 SelectionBrush="{DynamicResource FDBrushInteractiveDefault}"
+                                 FontFamily="{DynamicResource FDTypeFontFamily}"
+                                 FontSize="{DynamicResource FDTypeSizeMd}"
+                                 TextWrapping="Wrap"
+                                 Cursor="Arrow"
+                                 FocusVisualStyle="{x:Null}"
+                                 Visibility="{Binding HasMessage, Converter={StaticResource BoolToVisConverter}}">
+                            <TextBox.Template>
+                                <ControlTemplate TargetType="TextBox">
+                                    <ScrollViewer x:Name="PART_ContentHost" Focusable="False"
+                                                  HorizontalScrollBarVisibility="Disabled"
+                                                  VerticalScrollBarVisibility="Disabled"/>
+                                </ControlTemplate>
+                            </TextBox.Template>
+                        </TextBox>
+
+                        <!-- Hyperlink -->
+                        <Button DockPanel.Dock="Top" Margin="0,12,0,0"
+                                HorizontalAlignment="Left"
+                                Command="{Binding OpenHyperlinkCommand}"
+                                ToolTip="{Binding HyperlinkUrl}"
+                                FontSize="{DynamicResource FDTypeSizeMd}"
+                                Style="{StaticResource FDHyperlinkButtonStyle}"
+                                Visibility="{Binding HasHyperlink, Converter={StaticResource BoolToVisConverter}}">
+                            <TextBlock Text="{Binding HyperlinkText}" TextDecorations="Underline" TextWrapping="Wrap"/>
+                        </Button>
+
+                        <!-- Text / password input -->
+                        <StackPanel DockPanel.Dock="Top" Margin="0,16,0,0"
+                                    Visibility="{Binding HasInput, Converter={StaticResource BoolToVisConverter}}">
+                            <Grid>
+                                <TextBox x:Name="InputTextBox"
+                                         Text="{Binding InputText, UpdateSourceTrigger=PropertyChanged}"
+                                         Tag="{Binding InputErrorTag}"
+                                         MaxLength="{Binding InputMaxLength}"
+                                         AutomationProperties.Name="{Binding InputPlaceholder, TargetNullValue=''}"
+                                         Visibility="{Binding InputIsPassword, Converter={StaticResource InverseBoolToVisConverter}, ConverterParameter=Inverse}">
+                                    <TextBox.Style>
+                                        <Style TargetType="TextBox" BasedOn="{StaticResource FDTextBoxStyle}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding InputIsMultiline}" Value="True">
+                                                    <Setter Property="AcceptsReturn" Value="True"/>
+                                                    <Setter Property="TextWrapping" Value="Wrap"/>
+                                                    <Setter Property="MinHeight" Value="88"/>
+                                                    <Setter Property="MaxHeight" Value="200"/>
+                                                    <Setter Property="VerticalContentAlignment" Value="Top"/>
+                                                    <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBox.Style>
+                                </TextBox>
+                                <PasswordBox x:Name="PasswordBox"
+                                             Style="{StaticResource FDPasswordBoxStyle}"
+                                             Tag="{Binding InputErrorTag}"
+                                             MaxLength="{Binding InputMaxLength}"
+                                             AutomationProperties.Name="{Binding InputPlaceholder, TargetNullValue=''}"
+                                             Visibility="{Binding InputIsPassword, Converter={StaticResource BoolToVisConverter}}"/>
+                                <TextBlock Text="{Binding InputPlaceholder}"
+                                           Style="{StaticResource FDPlaceholderTextStyle}"
+                                           Margin="13,7,13,0"
+                                           VerticalAlignment="Top"
+                                           Visibility="{Binding IsInputEmpty, Converter={StaticResource BoolToVisConverter}}"/>
+                            </Grid>
+                            <TextBlock Margin="0,6,0,0"
+                                       Text="{Binding InputError}"
+                                       Style="{StaticResource FDErrorCaptionStyle}"
+                                       AutomationProperties.LiveSetting="Assertive"
+                                       Visibility="{Binding HasInputError, Converter={StaticResource BoolToVisConverter}}"/>
+                        </StackPanel>
+
+                        <!-- Selection list -->
+                        <ListBox x:Name="SelectionList" DockPanel.Dock="Top"
+                                 Margin="0,16,0,0"
+                                 MaxHeight="{DynamicResource FDSizeSelectionListMaxHeight}"
                                  ItemsSource="{Binding SelectionItems}"
                                  SelectedItem="{Binding SelectedItem}"
                                  SelectedIndex="{Binding SelectedIndex}"
                                  DisplayMemberPath="{Binding SelectionDisplayMemberPath}"
-                                 Style="{DynamicResource FDListBoxStyle}"
+                                 Style="{StaticResource FDListBoxStyle}"
                                  Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisConverter}}"/>
 
-                        <!-- Native Dropdown (ComboBox) -->
-                        <ComboBox Margin="0,16,0,0"
+                        <!-- Dropdown -->
+                        <ComboBox x:Name="DropdownBox" DockPanel.Dock="Top"
+                                  Margin="0,16,0,0"
                                   ItemsSource="{Binding DropdownItems}"
                                   SelectedItem="{Binding DropdownSelectedItem}"
                                   SelectedIndex="{Binding DropdownSelectedIndex}"
                                   DisplayMemberPath="{Binding DropdownDisplayMemberPath}"
-                                  Style="{DynamicResource FDComboBoxStyle}"
+                                  Style="{StaticResource FDComboBoxStyle}"
                                   Visibility="{Binding HasDropdown, Converter={StaticResource BoolToVisConverter}}"/>
 
-                        <!-- Detailed Text (License/Disclaimer) -->
-                        <Border Margin="0,16,0,0"
-                                Style="{DynamicResource FDDetailBorderStyle}"
+                        <!-- Checkbox ("Don't ask again") -->
+                        <CheckBox DockPanel.Dock="Bottom" Margin="0,20,0,0"
+                                  HorizontalAlignment="Left"
+                                  Content="{Binding CheckboxText}"
+                                  IsChecked="{Binding IsCheckboxChecked}"
+                                  Style="{StaticResource FDCheckBoxStyle}"
+                                  Visibility="{Binding HasCheckbox, Converter={StaticResource BoolToVisConverter}}"/>
+
+                        <!-- Exception card -->
+                        <Border DockPanel.Dock="Bottom" Margin="0,16,0,0"
+                                Style="{StaticResource FDExceptionBorderStyle}"
+                                Visibility="{Binding HasException, Converter={StaticResource BoolToVisConverter}}">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding ExceptionTypeName}"
+                                                   Foreground="{DynamicResource FDBrushOnStatusError}"
+                                                   FontFamily="{DynamicResource FDTypeFontFamilyMono}"
+                                                   FontSize="{DynamicResource FDTypeSizeSm}"
+                                                   FontWeight="{DynamicResource FDTypeWeightSemiBold}"/>
+                                        <TextBlock Margin="0,2,0,0"
+                                                   Text="{Binding ExceptionMessage}"
+                                                   Style="{StaticResource FDExceptionMessageStyle}"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="1"
+                                            Margin="8,-4,-4,0"
+                                            VerticalAlignment="Top"
+                                            Style="{StaticResource FDButtonSubtleStyle}"
+                                            Command="{Binding CopyExceptionCommand}"
+                                            ToolTip="{Binding Strings.CopyDetails}"
+                                            AutomationProperties.Name="{Binding Strings.CopyDetails}">
+                                        <Grid>
+                                            <Path x:Name="CopyGlyph"
+                                                  Data="M5,1 H12 A2,2 0 0 1 14,3 V10 M3,4 H9 A1.5,1.5 0 0 1 10.5,5.5 V13.5 A1.5,1.5 0 0 1 9,15 H3 A1.5,1.5 0 0 1 1.5,13.5 V5.5 A1.5,1.5 0 0 1 3,4 Z"
+                                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                  StrokeThickness="1.1"
+                                                  Width="14" Height="14"
+                                                  Stretch="Uniform"
+                                                  Visibility="{Binding IsCopied, Converter={StaticResource InverseBoolToVisConverter}, ConverterParameter=Inverse}"/>
+                                            <Path Data="M1,6 L5,10 L13,1"
+                                                  Stroke="{DynamicResource FDBrushStatusSuccess}"
+                                                  StrokeThickness="1.6"
+                                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                                  Width="13" Height="10"
+                                                  Stretch="Uniform"
+                                                  Visibility="{Binding IsCopied, Converter={StaticResource BoolToVisConverter}}"/>
+                                        </Grid>
+                                    </Button>
+                                </Grid>
+
+                                <!-- Details toggle -->
+                                <Button Margin="0,10,0,0"
+                                        HorizontalAlignment="Left"
+                                        Command="{Binding ToggleStackTraceCommand}"
+                                        Style="{StaticResource FDHyperlinkButtonStyle}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Data="M0,0 L4,4 L8,0"
+                                              Width="8" Height="4"
+                                              Margin="0,1,6,0"
+                                              Stretch="Fill"
+                                              StrokeThickness="1.2"
+                                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                              Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}"
+                                              VerticalAlignment="Center"
+                                              RenderTransformOrigin="0.5,0.5">
+                                            <Path.Style>
+                                                <Style TargetType="Path">
+                                                    <Setter Property="RenderTransform">
+                                                        <Setter.Value>
+                                                            <RotateTransform Angle="-90"/>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsStackTraceVisible}" Value="True">
+                                                            <Setter Property="RenderTransform">
+                                                                <Setter.Value>
+                                                                    <RotateTransform Angle="0"/>
+                                                                </Setter.Value>
+                                                            </Setter>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Path.Style>
+                                        </Path>
+                                        <TextBlock Text="{Binding StackTraceToggleText}"/>
+                                    </StackPanel>
+                                </Button>
+
+                                <!-- Stack trace -->
+                                <Border Margin="0,8,0,0"
+                                        Background="{DynamicResource FDBrushSurfacePrimary}"
+                                        BorderBrush="{DynamicResource FDBrushBorderDefault}"
+                                        BorderThickness="1"
+                                        CornerRadius="{DynamicResource FDRadiusSm}"
+                                        Visibility="{Binding IsStackTraceVisible, Converter={StaticResource BoolToVisConverter}}">
+                                    <ScrollViewer MaxHeight="{DynamicResource FDSizeStackTraceMaxHeight}"
+                                                  MinHeight="{DynamicResource FDSizeStackTraceMinHeight}"
+                                                  Padding="10,8"
+                                                  VerticalScrollBarVisibility="Auto"
+                                                  HorizontalScrollBarVisibility="Auto">
+                                        <TextBlock Text="{Binding ExceptionStackTrace}"
+                                                   Style="{StaticResource FDStackTraceTextStyle}"/>
+                                    </ScrollViewer>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Custom content -->
+                        <ContentControl DockPanel.Dock="Bottom" Content="{Binding Content}"
+                                        Margin="0,16,0,0"
+                                        Style="{StaticResource FDContentHostStyle}"
+                                        Focusable="False"
+                                        Visibility="{Binding HasContent, Converter={StaticResource BoolToVisConverter}}">
+                            <ContentControl.Resources>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
+                                    <Setter Property="TextWrapping" Value="Wrap"/>
+                                </Style>
+                                <Style TargetType="CheckBox" BasedOn="{StaticResource FDCheckBoxStyle}"/>
+                                <Style TargetType="RadioButton">
+                                    <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
+                                </Style>
+                                <Style TargetType="Label">
+                                    <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
+                                </Style>
+                                <Style TargetType="TextBox" BasedOn="{StaticResource FDTextBoxStyle}"/>
+                                <Style TargetType="ComboBox" BasedOn="{StaticResource FDComboBoxStyle}"/>
+                                <Style TargetType="ProgressBar" BasedOn="{StaticResource FDProgressBarStyle}"/>
+                            </ContentControl.Resources>
+                        </ContentControl>
+
+                        <TextBlock DockPanel.Dock="Bottom" Margin="0,8,0,0"
+                                   Text="{Binding Strings.ScrollToAccept}"
+                                   Style="{StaticResource FDHintTextStyle}"
+                                   Visibility="{Binding ShowScrollHint, Converter={StaticResource BoolToVisConverter}}"/>
+
+                        <!-- Detailed text (license / disclaimer) -->
+                        <Border Margin="0,16,0,0" MaxHeight="Infinity"
+                                Style="{StaticResource FDDetailBorderStyle}"
                                 Visibility="{Binding HasDetailedText, Converter={StaticResource BoolToVisConverter}}">
                             <ScrollViewer x:Name="DetailedTextScroller"
                                           VerticalScrollBarVisibility="Auto"
                                           HorizontalScrollBarVisibility="Disabled"
-                                          Padding="16">
+                                          Padding="{DynamicResource FDSpacingDetailedTextPadding}">
                                 <TextBlock Text="{Binding DetailedText}"
                                            Foreground="{DynamicResource FDBrushOnSurfacePrimary}"
                                            FontSize="{DynamicResource FDTypeSizeSm}"
@@ -269,148 +433,71 @@
                                            TextWrapping="Wrap"/>
                             </ScrollViewer>
                         </Border>
+                    </DockPanel>
+                </ScrollViewer>
 
-                        <!-- Scroll requirement hint -->
-                        <TextBlock Margin="0,8,0,0"
-                                   Text="Please scroll to read the entire text above before accepting."
-                                   Style="{DynamicResource FDHintTextStyle}"
-                                   Visibility="{Binding RequireScrollToBottom, Converter={StaticResource BoolToVisConverter}}"/>
+                <!-- ═══════ Footer ═══════ -->
+                <Border Grid.Row="2"
+                        Background="{DynamicResource FDBrushSurfaceFooter}"
+                        BorderBrush="{DynamicResource FDBrushBorderDefault}"
+                        BorderThickness="0,1,0,0"
+                        CornerRadius="{DynamicResource FDRadiusButtonPanel}">
+                    <Grid>
+                        <!-- Countdown: drains from full to empty over the timeout -->
+                        <ProgressBar x:Name="CountdownBar"
+                                     VerticalAlignment="Top"
+                                     Margin="0,-1,0,0"
+                                     Value="1"
+                                     Style="{StaticResource FDCountdownBarStyle}"
+                                     Visibility="{Binding HasTimeout, Converter={StaticResource BoolToVisConverter}}"/>
 
-                        <!-- Native Checkbox -->
-                        <CheckBox Margin="0,16,0,0"
-                                  Content="{Binding CheckboxText}"
-                                  IsChecked="{Binding IsCheckboxChecked}"
-                                  Foreground="{DynamicResource FDBrushOnSurfacePrimary}"
-                                  Visibility="{Binding HasCheckbox, Converter={StaticResource BoolToVisConverter}}"/>
+                        <Grid Margin="{DynamicResource FDSpacingDialogButtonPanel}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
 
-                        <!-- Timeout Display -->
-                        <TextBlock Margin="0,12,0,0"
-                                   Text="{Binding TimeoutDisplayText}"
-                                   Style="{DynamicResource FDHintTextStyle}"
-                                   Visibility="{Binding HasTimeout, Converter={StaticResource BoolToVisConverter}}"/>
+                            <TextBlock Grid.Column="0"
+                                       Text="{Binding TimeoutDisplayText}"
+                                       Style="{StaticResource FDHintTextStyle}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,16,0"
+                                       Typography.NumeralAlignment="Tabular"
+                                       Visibility="{Binding HasTimeout, Converter={StaticResource BoolToVisConverter}}"/>
 
-                        <!-- Custom Content Area with theme-aware styling -->
-                        <ContentControl Content="{Binding Content}"
-                                        Margin="0,16,0,0"
-                                        Visibility="{Binding HasContent, Converter={StaticResource BoolToVisConverter}}">
-                            <ContentControl.Resources>
-                                <!-- Apply theme colors to common controls in custom content -->
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
-                                </Style>
-                                <Style TargetType="CheckBox">
-                                    <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
-                                </Style>
-                                <Style TargetType="RadioButton">
-                                    <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
-                                </Style>
-                                <Style TargetType="Label">
-                                    <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
-                                </Style>
-                            </ContentControl.Resources>
-                        </ContentControl>
-
-                        <!-- Exception Display Area -->
-                        <Border Margin="0,16,0,0"
-                                Padding="12"
-                                Background="{DynamicResource FDBrushStatusErrorSubtle}"
-                                BorderBrush="{DynamicResource FDBrushOnStatusError}"
-                                BorderThickness="1"
-                                CornerRadius="{DynamicResource FDRadiusSm}"
-                                Visibility="{Binding HasException, Converter={StaticResource BoolToVisConverter}}">
-                            <StackPanel>
-                                <!-- Exception Header with Copy Button -->
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
-
-                                    <!-- Exception Message -->
-                                    <TextBlock Grid.Column="0"
-                                               Text="{Binding ExceptionMessage}"
-                                               Foreground="{DynamicResource FDBrushOnStatusError}"
-                                               FontSize="{DynamicResource FDTypeSizeSm}"
-                                               FontFamily="{DynamicResource FDTypeFontFamily}"
-                                               TextWrapping="Wrap"
-                                               VerticalAlignment="Center"/>
-
-                                    <!-- Copy Exception Button -->
-                                    <Button Grid.Column="1"
-                                            Style="{StaticResource IconButtonStyle}"
-                                            Command="{Binding CopyExceptionCommand}"
-                                            ToolTip="Copy exception details"
-                                            Margin="8,0,0,0">
-                                        <Path Data="M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z"
-                                              Fill="{DynamicResource FDBrushOnSurfaceSecondary}"
-                                              Width="14" Height="14"
-                                              Stretch="Uniform"/>
-                                    </Button>
-                                </Grid>
-
-                                <!-- Show Details Toggle -->
-                                <Button Content="{Binding StackTraceToggleText}"
-                                        Command="{Binding ToggleStackTraceCommand}"
-                                        Style="{StaticResource FluentHyperlinkStyle}"
-                                        Margin="0,8,0,0"
-                                        HorizontalAlignment="Left"/>
-
-                                <!-- Stack Trace (Expandable) -->
-                                <Border Margin="0,8,0,0"
-                                        Background="{DynamicResource FDBrushSurfacePrimary}"
-                                        BorderBrush="{DynamicResource FDBrushBorderDefault}"
-                                        BorderThickness="1"
-                                        CornerRadius="{DynamicResource FDRadiusSm}"
-                                        Visibility="{Binding IsStackTraceVisible, Converter={StaticResource BoolToVisConverter}}">
-                                    <ScrollViewer MaxHeight="250"
-                                                  MinHeight="100"
-                                                  Padding="8"
-                                                  VerticalScrollBarVisibility="Auto"
-                                                  HorizontalScrollBarVisibility="Auto">
-                                        <TextBlock Text="{Binding ExceptionStackTrace}"
-                                                   Foreground="{DynamicResource FDBrushOnSurfaceSecondary}"
-                                                   FontSize="{DynamicResource FDTypeSizeXs}"
-                                                   FontFamily="{DynamicResource FDTypeFontFamilyMono}"
-                                                   TextWrapping="NoWrap"/>
-                                    </ScrollViewer>
-                                </Border>
-                            </StackPanel>
-                        </Border>
-
-                    </StackPanel>
-                </Grid>
-            </ScrollViewer>
-
-            <!-- Button Panel -->
-            <Border Grid.Row="2"
-                    Background="{DynamicResource FDBrushSurfacePrimary}"
-                    BorderBrush="{DynamicResource FDBrushBorderDefault}"
-                    BorderThickness="0,1,0,0"
-                    CornerRadius="{DynamicResource FDRadiusButtonPanel}"
-                    Padding="24,16">
-
-                <ItemsControl ItemsSource="{Binding Buttons}"
-                              HorizontalAlignment="Right">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <StackPanel Orientation="Horizontal"/>
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate DataType="{x:Type viewmodels:MessageBoxButtonViewModel}">
-                            <Button Content="{Binding Text}"
-                                    Command="{Binding ClickCommand}"
-                                    CommandParameter="{Binding}"
-                                    IsDefault="{Binding IsDefault}"
-                                    IsCancel="{Binding IsCancel}"
-                                    Style="{StaticResource FluentMessageBoxButtonStyle}"
-                                    Margin="8,0,0,0"/>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </Border>
-
-        </Grid>
-    </Border>
-
+                            <ItemsControl Grid.Column="1"
+                                          x:Name="ButtonsHost"
+                                          ItemsSource="{Binding Buttons}"
+                                          Focusable="False"
+                                          Margin="-4,0"
+                                          HorizontalAlignment="Right">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <!-- Equal-width buttons, as in Windows 11 dialogs -->
+                                        <UniformGrid Rows="1"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemContainerStyle>
+                                    <Style TargetType="ContentPresenter">
+                                        <Setter Property="Margin" Value="4,0"/>
+                                    </Style>
+                                </ItemsControl.ItemContainerStyle>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type viewmodels:MessageBoxButtonViewModel}">
+                                        <Button Content="{Binding Text}"
+                                                Command="{Binding ClickCommand}"
+                                                CommandParameter="{Binding}"
+                                                IsDefault="{Binding IsDefault}"
+                                                IsEnabled="{Binding IsEnabled}"
+                                                AutomationProperties.Name="{Binding Text}"
+                                                Style="{StaticResource FDMessageBoxButtonStyle}"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Grid>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Border>
+    </Grid>
 </Window>

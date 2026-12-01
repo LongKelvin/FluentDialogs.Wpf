@@ -1,57 +1,77 @@
 <UserControl x:Class="FluentDialogs.Views.ToastControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             MinWidth="280"
-             MaxWidth="350"
-             Cursor="Hand">
+             xmlns:controls="clr-namespace:FluentDialogs.Controls"
+             Width="380"
+             Margin="16,4,16,12"
+             FontFamily="{DynamicResource FDTypeFontFamily}"
+             UseLayoutRounding="True"
+             RenderTransformOrigin="0.5,0.5">
 
-    <Border x:Name="ToastBorder"
-            Style="{DynamicResource FDToastBorderStyle}">
+    <UserControl.RenderTransform>
+        <TranslateTransform x:Name="SlideTransform"/>
+    </UserControl.RenderTransform>
 
-        <Border.Effect>
-            <DropShadowEffect BlurRadius="{DynamicResource FDElevationToastBlur}" 
-                              ShadowDepth="{DynamicResource FDElevationToastDepth}" 
-                              Opacity="0.3"
-                              Direction="270"/>
-        </Border.Effect>
+    <Grid>
+        <!-- Elevation layer -->
+        <Border CornerRadius="{DynamicResource FDRadiusMd}"
+                Background="{DynamicResource FDBrushSurfacePrimary}">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="{DynamicResource FDElevationToastBlur}"
+                                  ShadowDepth="{DynamicResource FDElevationToastDepth}"
+                                  Opacity="{DynamicResource FDElevationToastOpacity}"
+                                  Color="{DynamicResource FDSemShadow}"
+                                  Direction="270"/>
+            </Border.Effect>
+        </Border>
 
-        <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
+        <Border x:Name="ToastBorder" Style="{DynamicResource FDToastBorderStyle}">
+            <Grid>
+                <Grid Margin="{DynamicResource FDSpacingToastPadding}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
 
-            <!-- Icon -->
-            <Border Grid.Column="0"
-                    x:Name="IconBorder"
-                    Width="24"
-                    Height="24"
-                    CornerRadius="12"
-                    Margin="0,0,12,0"
-                    VerticalAlignment="Top">
-                <TextBlock x:Name="IconText"
-                           HorizontalAlignment="Center"
-                           VerticalAlignment="Center"
-                           FontWeight="Bold"
-                           FontSize="14"
-                           Foreground="White"/>
-            </Border>
+                    <controls:IconPresenter x:Name="Icon"
+                                            Grid.Column="0"
+                                            Width="20" Height="20"
+                                            Margin="{DynamicResource FDSpacingToastIconMargin}"
+                                            VerticalAlignment="Top"/>
 
-            <!-- Content -->
-            <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                <TextBlock x:Name="TitleText"
-                           Style="{DynamicResource FDToastTitleStyle}"
-                           Visibility="Collapsed"/>
-                <TextBlock x:Name="MessageText"
-                           Style="{DynamicResource FDToastMessageStyle}"/>
-            </StackPanel>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,4,0">
+                        <TextBlock x:Name="TitleText"
+                                   Style="{DynamicResource FDToastTitleStyle}"
+                                   Visibility="Collapsed"/>
+                        <TextBlock x:Name="MessageText"
+                                   Style="{DynamicResource FDToastMessageStyle}"
+                                   AutomationProperties.LiveSetting="Polite"/>
+                        <Button x:Name="ActionButton"
+                                Margin="0,12,0,2"
+                                HorizontalAlignment="Left"
+                                MinWidth="0"
+                                Padding="12,4,12,5"
+                                Style="{DynamicResource FDButtonDefaultStyle}"
+                                Click="ActionButton_Click"
+                                Visibility="Collapsed"/>
+                    </StackPanel>
 
-            <!-- Close Button -->
-            <Button Grid.Column="2"
-                    x:Name="CloseButton"
-                    Style="{DynamicResource FDToastCloseButtonStyle}"
-                    Click="CloseButton_Click"/>
-        </Grid>
-    </Border>
+                    <Button x:Name="CloseButton"
+                            Grid.Column="2"
+                            Margin="0,-6,0,0"
+                            Style="{DynamicResource FDToastCloseButtonStyle}"
+                            Click="CloseButton_Click"/>
+                </Grid>
+
+                <!-- Countdown: drains while visible, pauses on hover -->
+                <ProgressBar x:Name="CountdownBar"
+                             VerticalAlignment="Bottom"
+                             Margin="8,0,8,0"
+                             Value="1"
+                             Style="{DynamicResource FDCountdownBarStyle}"
+                             Visibility="Collapsed"/>
+            </Grid>
+        </Border>
+    </Grid>
 </UserControl>

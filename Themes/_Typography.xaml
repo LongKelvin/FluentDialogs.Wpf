@@ -3,45 +3,48 @@
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
 
     <!--
-        ═══════════════════════════════════════════════════════════════
-        TYPOGRAPHY TOKENS — FluentDialogs.Wpf v2.0
-        ═══════════════════════════════════════════════════════════════
-        
-        Font families, sizes, weights, and line heights.
-        Override these to match your application's type system.
+        TYPOGRAPHY TOKENS — Windows 11 type ramp
+
+        Segoe UI Variable ships with Windows 11; Segoe UI is the fallback on Windows 10.
+        Override these keys to match your application's type system.
     -->
 
-    <!-- ═══════ Font Families ═══════ -->
-    <FontFamily x:Key="FDTypeFontFamily">Segoe UI, Segoe UI Emoji, sans-serif</FontFamily>
-    <FontFamily x:Key="FDTypeFontFamilyMono">Cascadia Code, Consolas, Courier New</FontFamily>
-    <FontFamily x:Key="FDTypeFontFamilyIcon">Segoe UI Symbol</FontFamily>
-    <FontFamily x:Key="FDTypeFontFamilyMdl2">Segoe MDL2 Assets</FontFamily>
+    <!-- Font families -->
+    <FontFamily x:Key="FDTypeFontFamily">Segoe UI Variable Text, Segoe UI, Segoe UI Emoji</FontFamily>
+    <FontFamily x:Key="FDTypeFontFamilyDisplay">Segoe UI Variable Display, Segoe UI</FontFamily>
+    <FontFamily x:Key="FDTypeFontFamilyMono">Cascadia Mono, Cascadia Code, Consolas, Courier New</FontFamily>
+    <FontFamily x:Key="FDTypeFontFamilyIcon">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+    <FontFamily x:Key="FDTypeFontFamilyMdl2">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
-    <!-- ═══════ Font Sizes ═══════ -->
-    <sys:Double x:Key="FDTypeSizeXs">10</sys:Double>
+    <!-- Font sizes (Fluent ramp: Caption 12 · Body 14 · Subtitle 20 · Title 28) -->
+    <sys:Double x:Key="FDTypeSizeXs">11</sys:Double>
     <sys:Double x:Key="FDTypeSizeSm">12</sys:Double>
     <sys:Double x:Key="FDTypeSizeMd">14</sys:Double>
     <sys:Double x:Key="FDTypeSizeLg">16</sys:Double>
-    <sys:Double x:Key="FDTypeSizeXl">18</sys:Double>
-    <sys:Double x:Key="FDTypeSizeXxl">24</sys:Double>
+    <sys:Double x:Key="FDTypeSizeXl">20</sys:Double>
+    <sys:Double x:Key="FDTypeSizeXxl">28</sys:Double>
 
-    <!-- ═══════ Title Bar Font Size ═══════ -->
+    <!-- Dialog title (Fluent "Subtitle") -->
+    <sys:Double x:Key="FDTypeSizeDialogTitle">20</sys:Double>
+
+    <!-- Kept for v2.0 compatibility -->
     <sys:Double x:Key="FDTypeSizeTitleBar">12</sys:Double>
 
-    <!-- ═══════ Icon Symbol Font Sizes ═══════ -->
+    <!-- Icon glyph sizes -->
     <sys:Double x:Key="FDTypeSizeIconSm">10</sys:Double>
-    <sys:Double x:Key="FDTypeSizeIconMd">14</sys:Double>
+    <sys:Double x:Key="FDTypeSizeIconMd">12</sys:Double>
     <sys:Double x:Key="FDTypeSizeIconLg">16</sys:Double>
 
-    <!-- ═══════ Font Weights ═══════ -->
+    <!-- Font weights -->
     <FontWeight x:Key="FDTypeWeightRegular">Normal</FontWeight>
     <FontWeight x:Key="FDTypeWeightMedium">Medium</FontWeight>
     <FontWeight x:Key="FDTypeWeightSemiBold">SemiBold</FontWeight>
     <FontWeight x:Key="FDTypeWeightBold">Bold</FontWeight>
 
-    <!-- ═══════ Line Heights ═══════ -->
+    <!-- Line heights -->
     <sys:Double x:Key="FDTypeLineHeightSm">16</sys:Double>
     <sys:Double x:Key="FDTypeLineHeightMd">20</sys:Double>
     <sys:Double x:Key="FDTypeLineHeightLg">28</sys:Double>
+    <sys:Double x:Key="FDTypeLineHeightRelaxed">20</sys:Double>
 
 </ResourceDictionary>

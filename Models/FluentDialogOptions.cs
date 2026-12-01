@@ -48,4 +48,28 @@ public sealed class FluentDialogOptions
     /// Set to false for a clean v2-only setup (smaller resource tree).
     /// </summary>
     public bool IncludeLegacyCompatibility { get; set; } = true;
+
+    /// <summary>
+    /// When true, the accent color follows the Windows accent color (Settings › Personalization › Colors)
+    /// and updates live when the user changes it. Ignored when <see cref="AccentColor"/> is set.
+    /// Defaults to false.
+    /// </summary>
+    public bool UseSystemAccentColor { get; set; }
+
+    /// <summary>
+    /// When true, the owner window is dimmed (Fluent "smoke" layer) while a dialog is open.
+    /// Can be overridden per dialog with <see cref="MessageBoxOptions.DimOwner"/>. Defaults to true.
+    /// </summary>
+    public bool DimOwnerWindow { get; set; } = true;
+
+    /// <summary>
+    /// When true, dialogs play the Windows system sound that matches their icon
+    /// (as <c>System.Windows.MessageBox</c> does). Defaults to true.
+    /// </summary>
+    public bool PlaySounds { get; set; } = true;
+
+    /// <summary>
+    /// Text used by dialogs, progress windows and toasts. Change these values to localize the library.
+    /// </summary>
+    public DialogStrings Strings { get; set; } = new();
 }
