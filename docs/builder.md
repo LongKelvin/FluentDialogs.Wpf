@@ -129,6 +129,8 @@ if (result.Result == MessageBoxResult.OK)
 
 ## Builder Methods
 
+All methods are listed in the [API reference](api-reference.md#messageboxbuilder). New in 2.1: `WithException`, `WithHyperlink`, `WithTimeout`, `WithDetailedText`, `WithSelection`, `WithInputValidation`, `WithRequiredInput`, `WithInputOptions`, `WithSizeLimits`, `WithCloseButton`, `WithCancellation`, `WithSound`, `WithOwnerDimming`, `WithIconContent`.
+
 ### Content Configuration
 
 ```csharp
