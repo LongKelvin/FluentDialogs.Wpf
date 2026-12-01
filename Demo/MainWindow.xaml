@@ -6,30 +6,40 @@
         xmlns:vm="clr-namespace:FluentDialogs.Demo.ViewModels"
         xmlns:views="clr-namespace:FluentDialogs.Demo.Views"
         mc:Ignorable="d"
-        Title="FluentDialogs.Wpf — Demo"
-        Width="1180"
-        Height="820"
-        MinWidth="900"
+        Title="FluentDialogs Gallery"
+        Width="1240"
+        Height="860"
+        MinWidth="960"
         MinHeight="600"
         WindowStartupLocation="CenterScreen"
         Style="{StaticResource AppWindowStyle}"
-        d:DataContext="{d:DesignInstance Type=vm:MainViewModel, IsDesignTimeCreatable=False}">
+        d:DataContext="{d:DesignInstance Type=vm:ShellViewModel, IsDesignTimeCreatable=False}">
 
     <Window.Resources>
-        <!-- Fluent scrollbars for the demo window only -->
+        <!-- Fluent scrollbars for the gallery window only -->
         <Style TargetType="ScrollBar" BasedOn="{StaticResource DemoScrollBarStyle}"/>
+
+        <!-- Pages -->
+        <DataTemplate DataType="{x:Type vm:HomeViewModel}">
+            <views:HomePage/>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:CategoryViewModel}">
+            <views:CategoryPage/>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ThemingViewModel}">
+            <views:ThemingPage/>
+        </DataTemplate>
     </Window.Resources>
 
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="280"/>
+            <ColumnDefinition Width="300"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <!-- ═══════ Sidebar (sits on the app layer, like Windows 11 NavigationView) ═══════ -->
+        <!-- ═══════ Navigation pane (app layer, like Windows 11 NavigationView) ═══════ -->
         <Grid Grid.Column="0">
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
@@ -37,7 +47,7 @@
             </Grid.RowDefinitions>
 
             <!-- Product name -->
-            <StackPanel Grid.Row="0" Margin="24,28,24,20">
+            <StackPanel Grid.Row="0" Margin="24,26,24,18">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="FluentDialogs"
                                FontFamily="{DynamicResource FDTypeFontFamilyDisplay}"
@@ -49,33 +59,99 @@
                                    Foreground="{DynamicResource FDBrushOnInteractive}"/>
                     </Border>
                 </StackPanel>
-                <TextBlock Text="Windows 11 dialogs for WPF"
+                <TextBlock Text="Gallery · Windows 11 dialogs for WPF"
                            FontSize="13"
                            Foreground="{DynamicResource FDBrushOnSurfaceSecondary}"
                            Margin="0,2,0,0"/>
             </StackPanel>
 
-            <!-- Navigation -->
-            <StackPanel Grid.Row="1" Margin="12,0,12,20">
-                <RadioButton x:Name="NavDialogsBtn"
-                             Content="Dialogs"
-                             IsChecked="True"
-                             Checked="NavDialogs_Checked"
-                             Style="{StaticResource NavItemStyle}"/>
-                <RadioButton x:Name="NavThemingBtn"
-                             Content="Theming and presets"
-                             Checked="NavTheming_Checked"
-                             Style="{StaticResource NavItemStyle}"/>
-            </StackPanel>
+            <!-- Search -->
+            <Grid Grid.Row="1" Margin="16,0,16,12">
+                <TextBox x:Name="SearchBox"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         Style="{StaticResource DemoTextBoxStyle}"
+                         Padding="34,6,10,7"
+                         PreviewKeyDown="SearchBox_PreviewKeyDown"
+                         AutomationProperties.Name="Search examples"/>
+                <TextBlock Text="&#xE721;" Style="{StaticResource GlyphStyle}" FontSize="13"
+                           Foreground="{DynamicResource FDBrushOnSurfaceSecondary}"
+                           Margin="12,0,0,0" HorizontalAlignment="Left" IsHitTestVisible="False"/>
+                <TextBlock Text="Search examples" Margin="36,0,0,1" VerticalAlignment="Center"
+                           FontSize="13" IsHitTestVisible="False"
+                           Foreground="{DynamicResource FDBrushOnSurfaceSecondary}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
+
+            <!-- Navigation / search results -->
+            <Grid Grid.Row="2" Margin="12,0,12,0">
+                <ListBox x:Name="NavList"
+                         ItemsSource="{Binding NavItems}"
+                         SelectedItem="{Binding SelectedNavItem}"
+                         Style="{StaticResource NavListStyle}"
+                         AutomationProperties.Name="Pages"
+                         Visibility="{Binding IsSearching, Converter={StaticResource InverseBoolToVisConverter}, ConverterParameter=Inverse}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:NavItem}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding Glyph}" Style="{StaticResource GlyphStyle}" Margin="0,0,14,0"/>
+                                <TextBlock Text="{Binding Title}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <Grid Visibility="{Binding IsSearching, Converter={StaticResource BoolToVisConverter}}">
+                    <ListBox x:Name="SearchResultsList"
+                             ItemsSource="{Binding SearchResults}"
+                             Style="{StaticResource NavListStyle}"
+                             SelectionChanged="SearchResults_SelectionChanged"
+                             KeyDown="SearchResults_KeyDown"
+                             AutomationProperties.Name="Search results">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem" BasedOn="{StaticResource NavListItemStyle}">
+                                <Setter Property="AutomationProperties.Name" Value="{Binding Title}"/>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:ExampleViewModel}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding CategoryTitle}" FontSize="12"
+                                               Foreground="{DynamicResource FDBrushOnSurfaceSecondary}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock Text="No examples match your search."
+                               Margin="14,8,0,0">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource DescriptionStyle}">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SearchResults.Count}" Value="0">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+            </Grid>
 
             <!-- Theme switcher: Light / Dark / System -->
-            <StackPanel Grid.Row="2" Margin="24,0,24,20">
+            <StackPanel Grid.Row="3" Margin="24,16,24,22">
                 <TextBlock Text="Theme" Style="{StaticResource CaptionHeaderStyle}" Margin="0,0,0,8"/>
-                <Border Background="{DynamicResource FDBrushNeutralPressed}"
-                        BorderBrush="{DynamicResource FDBrushBorderDefault}"
-                        BorderThickness="1"
-                        CornerRadius="6"
-                        Padding="1">
+                <Border Style="{StaticResource SegmentHostStyle}">
                     <UniformGrid Rows="1">
                         <RadioButton Content="Light" GroupName="ThemeMode" Style="{StaticResource SegmentStyle}"
                                      IsChecked="{Binding IsLightSelected}"/>
@@ -90,464 +166,12 @@
                            Foreground="{DynamicResource FDBrushOnSurfaceSecondary}"
                            Margin="0,6,0,0"/>
             </StackPanel>
-
-            <!-- Last result: stays visible while you try dialogs -->
-            <StackPanel Grid.Row="3" Margin="24,0,24,0">
-                <TextBlock Text="Last result" Style="{StaticResource CaptionHeaderStyle}" Margin="0,0,0,8"/>
-                <Border Background="{DynamicResource FDBrushSurfacePrimary}"
-                        BorderBrush="{DynamicResource FDBrushBorderDefault}"
-                        BorderThickness="1"
-                        CornerRadius="8"
-                        Padding="14,12">
-                    <TextBlock Text="{Binding LastResult}"
-                               FontFamily="{DynamicResource FDTypeFontFamilyMono}"
-                               FontSize="12"
-                               LineHeight="18"
-                               Foreground="{DynamicResource FDBrushOnSurfacePrimary}"
-                               TextWrapping="Wrap"
-                               AutomationProperties.LiveSetting="Polite"/>
-                </Border>
-            </StackPanel>
-
-            <!-- Footer -->
-            <TextBlock Grid.Row="4" Margin="24,16,24,20"
-                       FontSize="11"
-                       Foreground="{DynamicResource FDBrushOnSurfaceSecondary}">
-                <Run Text=".NET 8 · .NET 10 · by "/><Run Text="Long Kelvin" FontWeight="SemiBold"/>
-            </TextBlock>
         </Grid>
 
-        <!-- ═══════ Main content (rounded content layer, like Windows 11 Settings) ═══════ -->
-        <Border Grid.Column="1" Background="Transparent">
-        <Grid>
-            <ScrollViewer x:Name="DialogsContent"
-                          VerticalScrollBarVisibility="Auto"
-                          HorizontalScrollBarVisibility="Disabled">
-            <StackPanel Margin="36,32,36,32" MaxWidth="1000" HorizontalAlignment="Stretch">
-
-                <!-- Header -->
-                <StackPanel Margin="0,0,0,24">
-                    <TextBlock Text="Dialogs" Style="{StaticResource PageTitleStyle}"/>
-                    <TextBlock Text="Every dialog, progress window and toast the library ships. Results appear in the sidebar."
-                               Style="{StaticResource PageSubtitleStyle}"/>
-                </StackPanel>
-
-                <!-- New in 2.1 -->
-                <Border Style="{StaticResource CardStyle}">
-                    <StackPanel>
-                        <StackPanel Margin="0,0,0,16">
-                            <TextBlock Text="New in 2.1" Style="{StaticResource SectionHeaderStyle}"/>
-                            <TextBlock Text="Input validation, dialogs the app can close, toast actions, and theming that follows Windows"
-                                       Style="{StaticResource DescriptionStyle}"/>
-                        </StackPanel>
-                        <WrapPanel>
-                            <Button Content="Validated input"
-                                    Command="{Binding ShowValidatedInputCommand}"
-                                    Style="{StaticResource PrimaryButtonStyle}"/>
-                            <Button Content="Multi-line input"
-                                    Command="{Binding ShowMultilineInputCommand}"
-                                    Style="{StaticResource DemoButtonStyle}"/>
-                            <Button Content="App-closed dialog"
-                                    Command="{Binding ShowCancellableCommand}"
-                                    Style="{StaticResource DemoButtonStyle}"/>
-                            <Button Content="Toast with Undo"
-                                    Command="{Binding ShowToastWithUndoCommand}"
-                                    Style="{StaticResource DemoButtonStyle}"/>
-                            <Button Content="Sticky toast"
-                                    Command="{Binding ShowStickyToastCommand}"
-                                    Style="{StaticResource DemoButtonStyle}"/>
-                            <Button Content="Use Windows accent"
-                                    Command="{Binding UseWindowsAccentCommand}"
-                                    Style="{StaticResource DemoButtonStyle}"/>
-                        </WrapPanel>
-                    </StackPanel>
-                </Border>
-
-                <!-- Quick Actions -->
-                <Border Style="{StaticResource CardStyle}">
-                    <StackPanel>
-                        <Grid Margin="0,0,0,16">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0">
-                                <TextBlock Text="Quick Actions" Style="{StaticResource SectionHeaderStyle}"/>
-                                <TextBlock Text="Common dialog patterns used in most applications" 
-                                           Style="{StaticResource DescriptionStyle}"/>
-                            </StackPanel>
-                        </Grid>
-                        <WrapPanel>
-                            <Button Content="Show Info" 
-                                    Command="{Binding ShowInfoCommand}"
-                                    Style="{StaticResource PrimaryButtonStyle}"/>
-                            <Button Content="Ask Confirmation" 
-                                    Command="{Binding ShowConfirmCommand}"
-                                    Style="{StaticResource DemoButtonStyle}"/>
-                            <Button Content="Show Error" 
-                                    Command="{Binding ShowErrorCommand}"
-                                    Style="{StaticResource DemoButtonStyle}"/>
-                            <Button Content="Error + Exception" 
-                                    Command="{Binding ShowErrorWithExceptionCommand}"
-                                    Style="{StaticResource DemoButtonStyle}"/>
-                        </WrapPanel>
-                    </StackPanel>
-                </Border>
-
-                <!-- Button Configurations -->
-                <Border Style="{StaticResource CardStyle}">
-                    <StackPanel>
-                        <StackPanel Margin="0,0,0,16">
-                            <TextBlock Text="Button Configurations" Style="{StaticResource SectionHeaderStyle}"/>
-                            <TextBlock Text="All standard button layouts available out of the box" 
-                                       Style="{StaticResource DescriptionStyle}"/>
-                        </StackPanel>
-                        <UniformGrid Columns="3" Rows="2">
-                            <Button Margin="0,0,8,8" Style="{StaticResource DemoButtonStyle}"
-                                    Command="{Binding ShowOkCommand}">
-                                <StackPanel>
-                                    <TextBlock Text="OK" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                                    <TextBlock Text="Single button" FontSize="11" Foreground="{DynamicResource FDBrushOnSurfaceSecondary}" HorizontalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-                            <Button Margin="0,0,8,8" Style="{StaticResource DemoButtonStyle}"
-                                    Command="{Binding ShowOkCancelCommand}">
-                                <StackPanel>
-                                    <TextBlock Text="OK / Cancel" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                                    <TextBlock Text="Confirm or cancel" FontSize="11" Foreground="{DynamicResource FDBrushOnSurfaceSecondary}" HorizontalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-                            <Button Margin="0,0,0,8" Style="{StaticResource DemoButtonStyle}"
-                                    Command="{Binding ShowYesNoCommand}">
-                                <StackPanel>
-                                    <TextBlock Text="Yes / No" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                                    <TextBlock Text="Binary choice" FontSize="11" Foreground="{DynamicResource FDBrushOnSurfaceSecondary}" HorizontalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-                            <Button Margin="0,0,8,0" Style="{StaticResource DemoButtonStyle}"
-                                    Command="{Binding ShowYesNoCancelCommand}">
-                                <StackPanel>
-                                    <TextBlock Text="Yes / No / Cancel" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                                    <TextBlock Text="Three options" FontSize="11" Foreground="{DynamicResource FDBrushOnSurfaceSecondary}" HorizontalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-                            <Button Margin="0,0,8,0" Style="{StaticResource DemoButtonStyle}"
-                                    Command="{Binding ShowRetryCancelCommand}">
-                                <StackPanel>
-                                    <TextBlock Text="Retry / Cancel" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                                    <TextBlock Text="Error recovery" FontSize="11" Foreground="{DynamicResource FDBrushOnSurfaceSecondary}" HorizontalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-                            <Button Margin="0" Style="{StaticResource DemoButtonStyle}"
-                                    Command="{Binding ShowAbortRetryIgnoreCommand}">
-                                <StackPanel>
-                                    <TextBlock Text="Abort / Retry / Ignore" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                                    <TextBlock Text="Batch operations" FontSize="11" Foreground="{DynamicResource FDBrushOnSurfaceSecondary}" HorizontalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-                        </UniformGrid>
-                    </StackPanel>
-                </Border>
-
-                <!-- Icon Types -->
-                <Border Style="{StaticResource CardStyle}">
-                    <StackPanel>
-                        <StackPanel Margin="0,0,0,16">
-                            <TextBlock Text="Icon Types" Style="{StaticResource SectionHeaderStyle}"/>
-                            <TextBlock Text="Windows 11 Fluent Design composite icons — filled circle with white symbol" 
-                                       Style="{StaticResource DescriptionStyle}"/>
-                        </StackPanel>
-                        <UniformGrid Columns="6">
-                            <Button Margin="0,0,8,0" Height="90" Style="{StaticResource DemoButtonStyle}"
-                                    Command="{Binding ShowNoIconCommand}">
-                                <StackPanel HorizontalAlignment="Center">
-                                    <Border Width="32" Height="32" Background="{DynamicResource FDBrushBorderDefault}" CornerRadius="16" Margin="0,0,0,8">
-                                        <TextBlock Text="--" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource FDBrushOnSurfaceSecondary}"/>
-                                    </Border>
-                                    <TextBlock Text="None" FontSize="12" HorizontalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-                            <Button Margin="0,0,8,0" Height="90" Style="{StaticResource DemoButtonStyle}"
-                                    Command="{Binding ShowInfoIconCommand}">
-                                <StackPanel HorizontalAlignment="Center">
-                                    <Border Width="32" Height="32" Background="#0078D4" CornerRadius="16" Margin="0,0,0,8">
-                                        <TextBlock Text="i" FontWeight="Bold" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="White"/>
-                                    </Border>
-                                    <TextBlock Text="Info" FontSize="12" HorizontalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-                            <Button Margin="0,0,8,0" Height="90" Style="{StaticResource DemoButtonStyle}"
-                                    Command="{Binding ShowWarningIconCommand}">
-                                <StackPanel HorizontalAlignment="Center">
-                                    <Border Width="32" Height="32" Background="#F7960A" CornerRadius="16" Margin="0,0,0,8">
-                                        <TextBlock Text="!" FontWeight="Bold" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="White"/>
-                                    </Border>
-                                    <TextBlock Text="Warning" FontSize="12" HorizontalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-                            <Button Margin="0,0,8,0" Height="90" Style="{StaticResource DemoButtonStyle}"
-                                    Command="{Binding ShowErrorIconCommand}">
-                                <StackPanel HorizontalAlignment="Center">
-                                    <Border Width="32" Height="32" Background="#D13438" CornerRadius="16" Margin="0,0,0,8">
-                                        <TextBlock Text="&#x2715;" FontWeight="Bold" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="White"/>
-                                    </Border>
-                                    <TextBlock Text="Error" FontSize="12" HorizontalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-                            <Button Margin="0,0,8,0" Height="90" Style="{StaticResource DemoButtonStyle}"
-                                    Command="{Binding ShowSuccessIconCommand}">
-                                <StackPanel HorizontalAlignment="Center">
-                                    <Border Width="32" Height="32" Background="#107C10" CornerRadius="16" Margin="0,0,0,8">
-                                        <TextBlock Text="&#x2713;" FontWeight="Bold" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="White"/>
-                                    </Border>
-                                    <TextBlock Text="Success" FontSize="12" HorizontalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-                            <Button Margin="0" Height="90" Style="{StaticResource DemoButtonStyle}"
-                                    Command="{Binding ShowQuestionIconCommand}">
-                                <StackPanel HorizontalAlignment="Center">
-                                    <Border Width="32" Height="32" Background="#0078D4" CornerRadius="16" Margin="0,0,0,8">
-                                        <TextBlock Text="?" FontWeight="Bold" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="White"/>
-                                    </Border>
-                                    <TextBlock Text="Question" FontSize="12" HorizontalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-                        </UniformGrid>
-                    </StackPanel>
-                </Border>
-
-                <!-- Custom Buttons -->
-                <Border Style="{StaticResource CardStyle}">
-                    <StackPanel>
-                        <StackPanel Margin="0,0,0,16">
-                            <TextBlock Text="Custom Buttons" Style="{StaticResource SectionHeaderStyle}"/>
-                            <TextBlock Text="Create dialogs with custom button text, styles (Primary, Secondary, Danger), and attached commands" 
-                                       Style="{StaticResource DescriptionStyle}"/>
-                        </StackPanel>
-                        <WrapPanel>
-                            <Button Content="Save / Don't Save / Cancel" 
-                                    Command="{Binding ShowCustomButtonsCommand}"
-                                    Style="{StaticResource DemoButtonStyle}"
-                                    MinWidth="200"/>
-                            <Button Content="Custom with Commands" 
-                                    Command="{Binding ShowCustomButtonsWithCommandsCommand}"
-                                    Style="{StaticResource DemoButtonStyle}"
-                                    MinWidth="180"/>
-                            <Button Content="Delete Confirmation" 
-                                    Command="{Binding ShowDeleteConfirmationCommand}"
-                                    Style="{StaticResource DemoButtonStyle}"
-                                    MinWidth="150"/>
-                        </WrapPanel>
-                    </StackPanel>
-                </Border>
-
-                <!-- Native Dialog Features (NEW) -->
-                <Border Style="{StaticResource CardStyle}">
-                    <StackPanel>
-                        <StackPanel Margin="0,0,0,16">
-                            <TextBlock Text="Native Dialog Features" Style="{StaticResource SectionHeaderStyle}"/>
-                            <TextBlock Text="Built-in support for common dialog patterns: input, checkbox, selection, dropdown, license, and timeout dialogs" 
-                                       Style="{StaticResource DescriptionStyle}"/>
-                        </StackPanel>
-                        <WrapPanel>
-                            <Button Content="Native Checkbox" 
-                                    Command="{Binding ShowNativeCheckboxCommand}"
-                                    Style="{StaticResource PrimaryButtonStyle}"/>
-                            <Button Content="Native Input" 
-                                    Command="{Binding ShowNativeInputCommand}"
-                                    Style="{StaticResource PrimaryButtonStyle}"/>
-                            <Button Content="Password Input" 
-                                    Command="{Binding ShowNativePasswordCommand}"
-                                    Style="{StaticResource PrimaryButtonStyle}"/>
-                            <Button Content="Selection Dialog" 
-                                    Command="{Binding ShowNativeSelectionCommand}"
-                                    Style="{StaticResource PrimaryButtonStyle}"/>
-                            <Button Content="Dropdown Dialog" 
-                                    Command="{Binding ShowNativeDropdownCommand}"
-                                    Style="{StaticResource PrimaryButtonStyle}"/>
-                            <Button Content="Dropdown (Builder)" 
-                                    Command="{Binding ShowDropdownBuilderCommand}"
-                                    Style="{StaticResource PrimaryButtonStyle}"/>
-                            <Button Content="License Agreement" 
-                                    Command="{Binding ShowNativeLicenseCommand}"
-                                    Style="{StaticResource PrimaryButtonStyle}"/>
-                            <Button Content="Timeout Dialog" 
-                                    Command="{Binding ShowNativeTimeoutCommand}"
-                                    Style="{StaticResource PrimaryButtonStyle}"/>
-                            <Button Content="Warning" 
-                                    Command="{Binding ShowWarningCommand}"
-                                    Style="{StaticResource PrimaryButtonStyle}"/>
-                            <Button Content="Custom Sizing" 
-                                    Command="{Binding ShowCustomSizedDialogCommand}"
-                                    Style="{StaticResource PrimaryButtonStyle}"/>
-                            <Button Content="Improved License" 
-                                    Command="{Binding ShowImprovedLicenseCommand}"
-                                    Style="{StaticResource PrimaryButtonStyle}"/>
-                        </WrapPanel>
-                    </StackPanel>
-                </Border>
-
-                <!-- Custom Content -->
-                <Border Style="{StaticResource CardStyle}">
-                    <StackPanel>
-                        <StackPanel Margin="0,0,0,16">
-                            <TextBlock Text="Custom Content" Style="{StaticResource SectionHeaderStyle}"/>
-                            <TextBlock Text="Embed any WPF content: checkboxes, hyperlinks, progress bars, or custom controls" 
-                                       Style="{StaticResource DescriptionStyle}"/>
-                        </StackPanel>
-                        <WrapPanel>
-                            <Button Content="With Checkbox" 
-                                    Command="{Binding ShowWithCheckboxCommand}"
-                                    Style="{StaticResource DemoButtonStyle}"/>
-                            <Button Content="With Hyperlink" 
-                                    Command="{Binding ShowWithHyperlinkCommand}"
-                                    Style="{StaticResource DemoButtonStyle}"/>
-                            <Button Content="With Progress" 
-                                    Command="{Binding ShowWithProgressCommand}"
-                                    Style="{StaticResource DemoButtonStyle}"/>
-                            <Button Content="With TextBox Input" 
-                                    Command="{Binding ShowWithInputCommand}"
-                                    Style="{StaticResource DemoButtonStyle}"/>
-                        </WrapPanel>
-                    </StackPanel>
-                </Border>
-
-                <!-- NEW: Progress Dialogs -->
-                <Border Style="{StaticResource CardStyle}">
-                    <StackPanel>
-                        <Grid Margin="0,0,0,16">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0">
-                                <TextBlock Text="Progress Dialogs" Style="{StaticResource SectionHeaderStyle}"/>
-                                <TextBlock Text="Modal progress dialogs with determinate/indeterminate modes, cancellation support, and auto-managed lifecycle" 
-                                           Style="{StaticResource DescriptionStyle}"/>
-                            </StackPanel>
-                            <Border Grid.Column="1" Background="{DynamicResource FDBrushStatusSuccess}" CornerRadius="4" Padding="8,4" VerticalAlignment="Top">
-                                <TextBlock Text="NEW" FontSize="10" Foreground="{DynamicResource FDBrushOnInteractive}" FontWeight="Bold"/>
-                            </Border>
-                        </Grid>
-                        <WrapPanel>
-                            <Button Content="Indeterminate" 
-                                    Command="{Binding ShowProgressIndeterminateCommand}"
-                                    Style="{StaticResource PrimaryButtonStyle}"/>
-                            <Button Content="Determinate (5 files)" 
-                                    Command="{Binding ShowProgressDeterminateCommand}"
-                                    Style="{StaticResource PrimaryButtonStyle}"/>
-                            <Button Content="Auto-Managed" 
-                                    Command="{Binding ShowProgressAutoCommand}"
-                                    Style="{StaticResource PrimaryButtonStyle}"/>
-                        </WrapPanel>
-                    </StackPanel>
-                </Border>
-
-                <!-- NEW: Toast Notifications -->
-                <Border Style="{StaticResource CardStyle}">
-                    <StackPanel>
-                        <Grid Margin="0,0,0,16">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0">
-                                <TextBlock Text="Toast Notifications" Style="{StaticResource SectionHeaderStyle}"/>
-                                <TextBlock Text="Non-blocking toast notifications that stack and auto-dismiss. Great for feedback that doesn't interrupt workflow" 
-                                           Style="{StaticResource DescriptionStyle}"/>
-                            </StackPanel>
-                            <Border Grid.Column="1" Background="{DynamicResource FDBrushStatusSuccess}" CornerRadius="4" Padding="8,4" VerticalAlignment="Top">
-                                <TextBlock Text="NEW" FontSize="10" Foreground="{DynamicResource FDBrushOnInteractive}" FontWeight="Bold"/>
-                            </Border>
-                        </Grid>
-                        <WrapPanel>
-                            <Button Content="Info" 
-                                    Command="{Binding ShowToastInfoCommand}"
-                                    Style="{StaticResource DemoButtonStyle}"/>
-                            <Button Content="Success" 
-                                    Command="{Binding ShowToastSuccessCommand}"
-                                    Style="{StaticResource DemoButtonStyle}"/>
-                            <Button Content="Warning" 
-                                    Command="{Binding ShowToastWarningCommand}"
-                                    Style="{StaticResource DemoButtonStyle}"/>
-                            <Button Content="Error" 
-                                    Command="{Binding ShowToastErrorCommand}"
-                                    Style="{StaticResource DemoButtonStyle}"/>
-                            <Button Content="Custom Options" 
-                                    Command="{Binding ShowToastCustomCommand}"
-                                    Style="{StaticResource PrimaryButtonStyle}"/>
-                            <Button Content="Multiple (Stack)" 
-                                    Command="{Binding ShowToastMultipleCommand}"
-                                    Style="{StaticResource PrimaryButtonStyle}"/>
-                            <Button Content="Close All" 
-                                    Command="{Binding CloseAllToastsCommand}"
-                                    Style="{StaticResource DemoButtonStyle}"/>
-                        </WrapPanel>
-                    </StackPanel>
-                </Border>
-
-                <!-- NEW: Fluent Builder API -->
-                <Border Style="{StaticResource CardStyle}">
-                    <StackPanel>
-                        <Grid Margin="0,0,0,16">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0">
-                                <TextBlock Text="Fluent Builder API" Style="{StaticResource SectionHeaderStyle}"/>
-                                <TextBlock Text="Chain method calls for readable dialog construction. Includes button callbacks for cleaner result handling" 
-                                           Style="{StaticResource DescriptionStyle}"/>
-                            </StackPanel>
-                            <Border Grid.Column="1" Background="{DynamicResource FDBrushStatusSuccess}" CornerRadius="4" Padding="8,4" VerticalAlignment="Top">
-                                <TextBlock Text="NEW" FontSize="10" Foreground="{DynamicResource FDBrushOnInteractive}" FontWeight="Bold"/>
-                            </Border>
-                        </Grid>
-                        <WrapPanel>
-                            <Button Content="Simple Builder" 
-                                    Command="{Binding ShowBuilderSimpleCommand}"
-                                    Style="{StaticResource PrimaryButtonStyle}"/>
-                            <Button Content="With Callbacks" 
-                                    Command="{Binding ShowBuilderWithCallbacksCommand}"
-                                    Style="{StaticResource PrimaryButtonStyle}"/>
-                            <Button Content="Static Create" 
-                                    Command="{Binding ShowBuilderStaticCommand}"
-                                    Style="{StaticResource PrimaryButtonStyle}"/>
-                        </WrapPanel>
-                    </StackPanel>
-                </Border>
-
-                <!-- NEW: Type Aliases -->
-                <Border Style="{StaticResource CardStyle}">
-                    <StackPanel>
-                        <Grid Margin="0,0,0,16">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0">
-                                <TextBlock Text="Type Aliases" Style="{StaticResource SectionHeaderStyle}"/>
-                                <TextBlock Text="Use FluentMessageBoxOptions and FluentDialogResult to avoid namespace conflicts with System.Windows.Forms" 
-                                           Style="{StaticResource DescriptionStyle}"/>
-                            </StackPanel>
-                            <Border Grid.Column="1" Background="{DynamicResource FDBrushStatusWarning}" CornerRadius="4" Padding="8,4" VerticalAlignment="Top">
-                                <TextBlock Text="v1.1" FontSize="10" Foreground="{DynamicResource FDBrushOnInteractive}" FontWeight="Bold"/>
-                            </Border>
-                        </Grid>
-                        <WrapPanel>
-                            <Button Content="FluentMessageBoxOptions Demo" 
-                                    Command="{Binding ShowFluentAliasCommand}"
-                                    Style="{StaticResource PrimaryButtonStyle}"
-                                    MinWidth="220"/>
-                        </WrapPanel>
-                    </StackPanel>
-                </Border>
-
-            </StackPanel>
-        </ScrollViewer>
-
-            <views:ThemingPage x:Name="ThemingContent" Visibility="Collapsed"/>
-        </Grid>
-        </Border>
+        <!-- ═══════ Page host ═══════ -->
+        <ContentControl Grid.Column="1"
+                        x:Name="PageHost"
+                        Content="{Binding CurrentPage}"
+                        Focusable="False"/>
     </Grid>
 </Window>

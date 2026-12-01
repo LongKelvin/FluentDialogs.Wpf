@@ -219,6 +219,124 @@
 
             <!-- Fluent scrollbars inside the demo window -->
             <Style x:Key="DemoScrollBarStyle" TargetType="ScrollBar" BasedOn="{StaticResource FDScrollBarStyle}"/>
+
+            <!-- ═══════════════ Gallery ═══════════════ -->
+
+            <!-- Icon glyph (Segoe Fluent Icons, MDL2 fallback) -->
+            <Style x:Key="GlyphStyle" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{DynamicResource FDTypeFontFamilyIcon}"/>
+                <Setter Property="FontSize" Value="16"/>
+                <Setter Property="VerticalAlignment" Value="Center"/>
+            </Style>
+
+            <!-- Navigation list item (Windows 11 NavigationView) -->
+            <Style x:Key="NavListItemStyle" TargetType="ListBoxItem">
+                <Setter Property="Foreground" Value="{DynamicResource FDBrushOnSurfacePrimary}"/>
+                <Setter Property="FontSize" Value="14"/>
+                <Setter Property="Margin" Value="0,0,0,2"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="FocusVisualStyle" Value="{StaticResource FDFocusVisualStyle}"/>
+                <Setter Property="AutomationProperties.Name" Value="{Binding Title}"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ListBoxItem">
+                            <Border x:Name="bg" Background="Transparent" CornerRadius="4" Height="36">
+                                <Grid>
+                                    <Border x:Name="pill" Width="3" Height="16" CornerRadius="1.5"
+                                            HorizontalAlignment="Left" VerticalAlignment="Center"
+                                            Background="{DynamicResource FDBrushInteractiveDefault}"
+                                            Visibility="Collapsed"/>
+                                    <ContentPresenter Margin="14,0,12,0" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="bg" Property="Background" Value="{DynamicResource FDBrushCloseHover}"/>
+                                </Trigger>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter TargetName="bg" Property="Background" Value="{DynamicResource FDBrushCloseHover}"/>
+                                    <Setter TargetName="pill" Property="Visibility" Value="Visible"/>
+                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- Plain list used by the nav pane and search results -->
+            <Style x:Key="NavListStyle" TargetType="ListBox">
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="BorderThickness" Value="0"/>
+                <Setter Property="Padding" Value="0"/>
+                <Setter Property="ItemContainerStyle" Value="{StaticResource NavListItemStyle}"/>
+                <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ListBox">
+                            <ScrollViewer Focusable="False" Padding="{TemplateBinding Padding}">
+                                <ItemsPresenter/>
+                            </ScrollViewer>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- Category card on the Home page -->
+            <Style x:Key="CategoryCardStyle" TargetType="Button">
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="Margin" Value="0,0,12,12"/>
+                <Setter Property="FocusVisualStyle" Value="{StaticResource FDFocusVisualStyle}"/>
+                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="card"
+                                    Background="{DynamicResource FDBrushSurfacePrimary}"
+                                    BorderBrush="{DynamicResource FDBrushBorderDefault}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Padding="20,18">
+                                <ContentPresenter/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="card" Property="BorderBrush" Value="{DynamicResource FDBrushBorderStrong}"/>
+                                    <Setter TargetName="card" Property="Background" Value="{DynamicResource FDBrushNeutralHover}"/>
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="card" Property="Background" Value="{DynamicResource FDBrushNeutralPressed}"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- Code viewer text -->
+            <Style x:Key="CodeTextStyle" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{DynamicResource FDTypeFontFamilyMono}"/>
+                <Setter Property="FontSize" Value="12.5"/>
+                <Setter Property="LineHeight" Value="19"/>
+                <Setter Property="Margin" Value="20,14,20,16"/>
+                <Setter Property="TextWrapping" Value="NoWrap"/>
+            </Style>
+
+            <!-- Code viewer surface -->
+            <Style x:Key="CodeSurfaceStyle" TargetType="Border">
+                <Setter Property="Background" Value="{DynamicResource FDBrushSurfaceSecondary}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource FDBrushBorderDefault}"/>
+                <Setter Property="BorderThickness" Value="0,1,0,0"/>
+            </Style>
+
+            <!-- Segmented tab strip container -->
+            <Style x:Key="SegmentHostStyle" TargetType="Border">
+                <Setter Property="Background" Value="{DynamicResource FDBrushNeutralPressed}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource FDBrushBorderDefault}"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="CornerRadius" Value="6"/>
+                <Setter Property="Padding" Value="1"/>
+            </Style>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

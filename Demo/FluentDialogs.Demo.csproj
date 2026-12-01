@@ -14,6 +14,13 @@
     <ProjectReference Include="..\FluentDialogs.Wpf.csproj" />
   </ItemGroup>
 
+  <!-- The gallery shows its own source: sample files and the setup code are embedded
+       so the code on screen is exactly the code that runs. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Samples/*.cs" LogicalName="Source/Samples/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="App.xaml.cs" LogicalName="Source/App.xaml.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.3" />

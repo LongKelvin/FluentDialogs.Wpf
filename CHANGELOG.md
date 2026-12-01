@@ -2,6 +2,12 @@
 
 All notable changes to FluentDialogs.Wpf. The format follows [Keep a Changelog](https://keepachangelog.com/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Demo
+
+- The demo is now a gallery modeled on WinUI 3 Gallery. It has 51 examples in 9 categories. Each example shows a live preview of the dialog, progress window or toast it opens, a button that runs it, its output, and its C# and XAML source with syntax highlighting and Copy. The code shown is extracted at runtime from the demo's own sample files, so it always matches what runs. There's also search (Ctrl+E), a Home page with the setup code, and the Light/Dark/System switcher.
+
 ## [2.1.0] — 2026-12-01
 
 ### Redesign
