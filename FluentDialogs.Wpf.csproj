@@ -15,7 +15,7 @@
 
   <PropertyGroup>
     <PackageId>FluentDialogs.Wpf</PackageId>
-    <Version>2.1.0</Version>
+    <Version>2.1.1</Version>
     <Authors>Long Kelvin</Authors>
     <Company>Long Kelvin</Company>
     <Product>FluentDialogs.Wpf</Product>
@@ -26,17 +26,21 @@
     <RepositoryUrl>https://github.com/LongKelvin/FluentDialogs.Wpf</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageReleaseNotes>v2.1.0 — Fluent 2 redesign, fixes and new features. See CHANGELOG.md for details.
+    <PackageReleaseNotes>v2.1.1 — fixes and an async close guard. See CHANGELOG.md for details.
 
-Highlights:
-• Redesigned dialogs, progress window and toasts to the Windows 11 Fluent 2 ContentDialog anatomy
-• Theme-aware status icons; keyboard focus rings; Fluent text fields, checkbox, list and scrollbar
-• MessageBoxTheme.System follows Windows light/dark live; UseSystemAccentColor follows the Windows accent
-• Input validation (InputValidator, InputIsRequired, InputMaxLength, multi-line)
-• DialogStrings for localization; CancellationToken support; owner dimming; system sounds
-• Toast actions (Undo), pause-on-hover countdown, per-position stacks, multi-monitor placement
-• Fixed: UI hang when MaxToasts was exceeded, license "scroll to accept" never enforced, crash when the
-  theme was not merged in App.xaml, progress token disposed on close, and more</PackageReleaseNotes>
+Fixed:
+• A custom button whose Command can't execute is now disabled and never closes the dialog
+• Window.Close() on a dialog now dismisses it; Application.Shutdown() completes the task
+• ShowAsync / ShowExtendedAsync return at once instead of blocking the caller on the UI thread
+• RunWithProgressAsync&lt;T&gt; throws OperationCanceledException on Cancel instead of returning default
+• ClickedButton is set after Escape, the X button and Alt+F4
+• ComboBox inside custom content: fixed chevron column, Fluent bottom stroke, IsEditable support
+
+Added:
+• CanCloseAsync / WithCloseGuard: keep a dialog open while you validate or save
+• DialogResult.CloseReason
+• ContentWidth / WithContentWidth: size a dialog by the width of its content
+• IsDarkMode on the theme service, and FollowApplicationTheme to match the app's light/dark theme</PackageReleaseNotes>
     <Copyright>Copyright © Long Kelvin</Copyright>
 
     <!-- Reproducible, debuggable packages -->

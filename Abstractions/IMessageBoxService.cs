@@ -56,6 +56,12 @@ public interface IMessageBoxService
     /// <returns>A task that represents the asynchronous operation. The task result contains the extended dialog result.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="options"/> is null.</exception>
     /// <exception cref="ArgumentException">Thrown when the options configuration is invalid.</exception>
+    /// <remarks>
+    /// The dialog is queued on the UI thread and the method returns at once with a pending task,
+    /// even when called on the UI thread, so code can start work after showing a dialog and await it later.
+    /// The dialog itself is modal (<c>ShowDialog</c>). The same applies to <see cref="ShowAsync"/>
+    /// and every shortcut method.
+    /// </remarks>
     Task<DialogResult> ShowExtendedAsync(MessageBoxOptions options);
 
     /// <summary>
@@ -196,7 +202,11 @@ public interface IMessageBoxService
     /// <typeparam name="T">The type of the operation result.</typeparam>
     /// <param name="operation">The async operation to execute. Receives an IProgress for reporting and a CancellationToken.</param>
     /// <param name="options">The options that configure the progress dialog.</param>
-    /// <returns>A task that represents the asynchronous operation. The task result contains the operation result or default if cancelled.</returns>
+    /// <returns>A task whose result is the operation's result.</returns>
+    /// <exception cref="OperationCanceledException">
+    /// The user pressed Cancel and the operation stopped by throwing <see cref="OperationCanceledException"/>.
+    /// (Before 2.1.1 this returned <c>default(T)</c>, which could not be told apart from a real result.)
+    /// </exception>
     /// <example>
     /// <code>
     /// var result = await _messageBoxService.RunWithProgressAsync(

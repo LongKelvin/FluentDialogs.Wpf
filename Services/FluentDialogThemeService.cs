@@ -165,7 +165,12 @@ public sealed class FluentDialogThemeService : IFluentDialogThemeService, IDispo
     {
         VerifyUIThread();
 
-        if (_isLoaded) return;
+        if (_isLoaded)
+        {
+            // Called before every dialog, progress window and toast.
+            SyncWithApplicationTheme();
+            return;
+        }
 
         _target = target ?? Application.Current?.Resources
             ?? throw new InvalidOperationException(
@@ -207,6 +212,92 @@ public sealed class FluentDialogThemeService : IFluentDialogThemeService, IDispo
         Refresh();
 
         ThemeValidator.ValidateIfDebug(_target);
+
+        SyncWithApplicationTheme();
+    }
+
+    /// <inheritdoc/>
+    public bool IsDarkMode =>
+        CurrentPreset == MessageBoxTheme.Dark ||
+        (CurrentPreset == MessageBoxTheme.System && SystemThemeWatcher.IsDarkMode());
+
+    /// <summary>
+    /// Gets a value indicating whether Windows apps are currently set to dark mode
+    /// (Settings › Personalization › Colors › Choose your mode).
+    /// </summary>
+    public static bool IsSystemDarkMode => SystemThemeWatcher.IsDarkMode();
+
+    /// <summary>
+    /// When <see cref="FluentDialogOptions.FollowApplicationTheme"/> is on, switches the preset to match
+    /// the host application's theme. Custom presets are left alone.
+    /// </summary>
+    internal void SyncWithApplicationTheme()
+    {
+        if (!_options.FollowApplicationTheme || !_isLoaded || CurrentCustomPresetName is not null)
+        {
+            return;
+        }
+
+        var appTheme = ReadApplicationTheme();
+        if (appTheme is null)
+        {
+            return;
+        }
+
+        if (appTheme == MessageBoxTheme.System)
+        {
+            if (!_followSystem)
+            {
+                ApplyPreset(MessageBoxTheme.System);
+            }
+        }
+        else if (_followSystem || CurrentPreset != appTheme)
+        {
+            ApplyPreset(appTheme.Value);
+        }
+    }
+
+    /// <summary>
+    /// Reads the host application's light/dark theme: <c>Application.ThemeMode</c> (.NET 9 and later),
+    /// then an <c>ApplicationBackgroundColor</c> resource (WPF-UI and similar libraries),
+    /// then the main window's background. Returns null when none of them says.
+    /// </summary>
+    internal static MessageBoxTheme? ReadApplicationTheme()
+    {
+        var app = Application.Current;
+        if (app is null)
+        {
+            return null;
+        }
+
+        // Read through reflection: ThemeMode does not exist on .NET 8 and is marked experimental on .NET 9.
+        try
+        {
+            var themeMode = typeof(Application).GetProperty("ThemeMode")?.GetValue(app);
+            var value = themeMode?.GetType().GetProperty("Value")?.GetValue(themeMode) as string;
+            switch (value)
+            {
+                case "Light": return MessageBoxTheme.Light;
+                case "Dark": return MessageBoxTheme.Dark;
+                case "System": return MessageBoxTheme.System;
+            }
+        }
+        catch (Exception ex) when (ex is System.Reflection.TargetInvocationException or InvalidOperationException)
+        {
+            // Fall through to the other sources.
+        }
+
+        if (app.TryFindResource("ApplicationBackgroundColor") is Color background)
+        {
+            return ColorMath.IsLight(background) ? MessageBoxTheme.Light : MessageBoxTheme.Dark;
+        }
+
+        if (app.MainWindow?.Background is SolidColorBrush { Color.A: 255 } brush)
+        {
+            return ColorMath.IsLight(brush.Color) ? MessageBoxTheme.Light : MessageBoxTheme.Dark;
+        }
+
+        return null;
     }
 
     /// <inheritdoc/>

@@ -17,9 +17,18 @@ public interface IFluentDialogThemeService
     MessageBoxTheme CurrentPreset { get; }
 
     /// <summary>
-    /// Raised after the active preset changes.
+    /// Raised after the active preset changes, including when the theme follows Windows
+    /// (<see cref="MessageBoxTheme.System"/>) and the user switches between light and dark.
+    /// Read <see cref="IsDarkMode"/> in the handler to restyle your own UI.
     /// </summary>
     event EventHandler<ThemePresetChangedEventArgs>? PresetChanged;
+
+    /// <summary>
+    /// Gets a value indicating whether dialogs currently render dark. Resolves
+    /// <see cref="MessageBoxTheme.System"/> to the current Windows setting, and reports custom presets
+    /// by the brightness of their surface color.
+    /// </summary>
+    bool IsDarkMode => CurrentPreset == MessageBoxTheme.Dark;
 
     /// <summary>
     /// Switches to a built-in preset (Light or Dark).

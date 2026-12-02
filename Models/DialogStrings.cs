@@ -71,4 +71,44 @@ public sealed class DialogStrings
     /// Creates a copy of this instance.
     /// </summary>
     public DialogStrings Clone() => (DialogStrings)MemberwiseClone();
+
+    private static int _localizationChecked;
+
+    /// <summary>
+    /// Returns the names of strings that still have their English default value.
+    /// </summary>
+    internal IReadOnlyList<string> GetUnlocalizedNames()
+    {
+        var defaults = new DialogStrings();
+        return typeof(DialogStrings)
+            .GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)
+            .Where(p => p.PropertyType == typeof(string) && p.CanRead)
+            .Where(p => Equals(p.GetValue(this), p.GetValue(defaults)))
+            .Select(p => p.Name)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Once per process, when a debugger is attached and the UI culture is not English, writes the
+    /// strings that are still English to the debugger output. Does nothing otherwise.
+    /// </summary>
+    internal static void WarnIfNotLocalized(DialogStrings strings)
+    {
+        if (!System.Diagnostics.Debugger.IsAttached ||
+            System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName is "en" or "iv" ||
+            Interlocked.Exchange(ref _localizationChecked, 1) != 0)
+        {
+            return;
+        }
+
+        var names = strings.GetUnlocalizedNames();
+        if (names.Count == 0)
+        {
+            return;
+        }
+
+        System.Diagnostics.Debugger.Log(0, "FluentDialogs",
+            $"[FluentDialogs] The UI culture is {System.Globalization.CultureInfo.CurrentUICulture.Name}, but these " +
+            $"DialogStrings are still English: {string.Join(", ", names)}. Set them through FluentDialogOptions.Strings.{Environment.NewLine}");
+    }
 }

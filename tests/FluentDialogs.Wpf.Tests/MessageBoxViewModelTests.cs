@@ -76,7 +76,7 @@ public class MessageBoxViewModelTests
     }
 
     [Fact]
-    public void RequestCancel_raises_close_with_dismiss_result_and_no_clicked_button()
+    public void RequestCancel_raises_close_with_dismiss_result_and_the_cancel_button()
     {
         var vm = Create(new MessageBoxOptions { Buttons = MessageBoxButtons.YesNo });
         MessageBoxResult? closed = null;
@@ -85,7 +85,8 @@ public class MessageBoxViewModelTests
         vm.RequestCancel();
 
         Assert.Equal(MessageBoxResult.No, closed);
-        Assert.Null(vm.ClickedButton);
+        Assert.Equal("No", vm.ClickedButton?.Text);
+        Assert.Equal(CloseReason.Escape, vm.CloseReason);
     }
 
     [Fact]

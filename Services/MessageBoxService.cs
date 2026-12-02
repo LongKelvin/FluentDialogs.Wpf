@@ -84,7 +84,9 @@ public sealed class MessageBoxService : IMessageBoxService
 
         options.Validate();
 
-        return RunOnUiThreadAsync(() => ShowDialogInternal(options));
+        // Always queue the dialog, even on the UI thread, so the caller gets a pending task back
+        // straight away instead of being blocked inside ShowDialog's nested message loop.
+        return GetDispatcher().InvokeAsync(() => ShowDialogInternal(options), DispatcherPriority.Normal).Task;
     }
 
     /// <inheritdoc/>
@@ -228,12 +230,9 @@ public sealed class MessageBoxService : IMessageBoxService
 
         try
         {
+            // Cancellation propagates as OperationCanceledException, so a cancelled run can't be
+            // mistaken for a real result of default(T).
             return await operation(new ControllerProgress(controller), controller.CancellationToken);
-        }
-        catch (OperationCanceledException) when (controller.CancellationToken.IsCancellationRequested)
-        {
-            // The user pressed Cancel. Other cancellations are real errors and propagate.
-            return default;
         }
         finally
         {
@@ -265,12 +264,15 @@ public sealed class MessageBoxService : IMessageBoxService
 
     // ═══════════════ Internals ═══════════════
 
-    private static Task<T> RunOnUiThreadAsync<T>(Func<T> func)
-    {
-        var dispatcher = Application.Current?.Dispatcher
+    private static Dispatcher GetDispatcher() =>
+        Application.Current?.Dispatcher
             ?? throw new InvalidOperationException(
                 "Cannot show dialog: Application.Current is null. " +
                 "Ensure the WPF application is running before displaying dialogs.");
+
+    private static Task<T> RunOnUiThreadAsync<T>(Func<T> func)
+    {
+        var dispatcher = GetDispatcher();
 
         if (dispatcher.CheckAccess())
         {
@@ -289,6 +291,8 @@ public sealed class MessageBoxService : IMessageBoxService
 
     private void EnsureTheme()
     {
+        DialogStrings.WarnIfNotLocalized(Strings);
+
         if (_themeService != null)
         {
             _themeService.EnsureThemeLoaded();
@@ -323,20 +327,17 @@ public sealed class MessageBoxService : IMessageBoxService
         if (options.CancellationToken.IsCancellationRequested)
         {
             viewModel.StopTimeoutTimer();
-            return new DialogResult { Result = viewModel.GetDismissResult(), WasCancelled = true };
+            viewModel.Detach();
+            return viewModel.CreateResult(viewModel.GetDismissResult(), clicked: null, CloseReason.Cancellation);
         }
 
         var window = new MessageBoxWindow { DataContext = viewModel };
         var owner = ResolveOwner(options.Owner, window);
         ApplyOwner(window, owner);
 
-        var wasCancelled = false;
         using var registration = options.CancellationToken.CanBeCanceled
-            ? options.CancellationToken.Register(() => window.Dispatcher.BeginInvoke(() =>
-            {
-                wasCancelled = true;
-                viewModel.RequestCancel();
-            }))
+            ? options.CancellationToken.Register(() => window.Dispatcher.BeginInvoke(
+                () => viewModel.RequestCancel(CloseReason.Cancellation)))
             : default;
 
         using var overlay = OwnerOverlay.Attach(owner, options.DimOwner ?? _options.DimOwnerWindow, block: false);
@@ -348,19 +349,12 @@ public sealed class MessageBoxService : IMessageBoxService
 
         window.ShowDialog();
 
-        return new DialogResult
+        if (viewModel.CloseGuardException is { } guardException)
         {
-            Result = window.Result,
-            IsChecked = viewModel.IsCheckboxChecked,
-            InputText = viewModel.InputText,
-            SelectedItem = viewModel.SelectedItem,
-            SelectedIndex = viewModel.SelectedIndex,
-            DropdownSelectedItem = viewModel.DropdownSelectedItem,
-            DropdownSelectedIndex = viewModel.DropdownSelectedIndex,
-            TimedOut = viewModel.TimedOut,
-            WasCancelled = wasCancelled,
-            ClickedButton = viewModel.ClickedButton?.Definition
-        };
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(guardException).Throw();
+        }
+
+        return viewModel.CreateResult();
     }
 
     private IProgressController ShowProgressInternal(ProgressOptions options)

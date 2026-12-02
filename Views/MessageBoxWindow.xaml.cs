@@ -32,6 +32,7 @@ public partial class MessageBoxWindow : Window
         DataContextChanged += OnDataContextChanged;
         Loaded += OnWindowLoaded;
         KeyDown += OnWindowKeyDown;
+        PreviewKeyDown += OnWindowPreviewKeyDown;
     }
 
     /// <summary>
@@ -87,6 +88,28 @@ public partial class MessageBoxWindow : Window
 
         PlayOpenAnimation();
         FocusInitialElement();
+        Dispatcher.BeginInvoke(WarnIfContentClipped, System.Windows.Threading.DispatcherPriority.Loaded);
+    }
+
+    /// <summary>
+    /// Custom content wider than the body is clipped (the body scrolls only vertically, so text can wrap).
+    /// Tell the developer how to size the dialog instead of failing silently.
+    /// </summary>
+    private void WarnIfContentClipped()
+    {
+        if (!System.Diagnostics.Debugger.IsAttached || ContentHost.Content is not FrameworkElement content)
+        {
+            return;
+        }
+
+        var available = ContentHost.ActualWidth;
+        var needed = content.ActualWidth + content.Margin.Left + content.Margin.Right;
+        if (available > 0 && needed > available + 0.5)
+        {
+            System.Diagnostics.Debugger.Log(0, "FluentDialogs",
+                $"[FluentDialogs] Dialog content is {needed:F0} px wide but the body has {available:F0} px, so it is clipped. " +
+                $"Set MessageBoxOptions.ContentWidth = {Math.Ceiling(needed)} instead of Width.{Environment.NewLine}");
+        }
     }
 
     private void FocusInitialElement()
@@ -168,12 +191,49 @@ public partial class MessageBoxWindow : Window
         if (e.OldValue is MessageBoxViewModel oldViewModel)
         {
             oldViewModel.CloseRequested -= OnCloseRequested;
+            oldViewModel.PropertyChanged -= OnViewModelPropertyChanged;
         }
 
         if (e.NewValue is MessageBoxViewModel newViewModel)
         {
             newViewModel.CloseRequested += OnCloseRequested;
+            newViewModel.PropertyChanged += OnViewModelPropertyChanged;
         }
+    }
+
+    private IInputElement? _focusBeforeBusy;
+
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(MessageBoxViewModel.IsBusy) || ViewModel is not { } vm || _isClosing)
+        {
+            return;
+        }
+
+        if (vm.IsBusy)
+        {
+            // Disabling the buttons drops focus; remember where it was.
+            _focusBeforeBusy = Keyboard.FocusedElement;
+            return;
+        }
+
+        // The guard kept the dialog open: give focus back once the buttons are enabled again.
+        var target = _focusBeforeBusy;
+        _focusBeforeBusy = null;
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (_isClosing)
+            {
+                return;
+            }
+
+            if (target is UIElement { IsEnabled: true, IsVisible: true } element && element.Focus())
+            {
+                return;
+            }
+
+            FocusInitialElement();
+        }, System.Windows.Threading.DispatcherPriority.Input);
     }
 
     private void OnCloseRequested(object? sender, MessageBoxResult result)
@@ -228,12 +288,23 @@ public partial class MessageBoxWindow : Window
         }
     }
 
+    private void OnWindowPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        // Enter clicks the default button through the access-key manager, after this event.
+        // Mark it so the close guard sees CloseReason.DefaultKey rather than Button.
+        if (e.Key == Key.Enter && ViewModel is { } vm)
+        {
+            vm.NotifyDefaultKeyPressed();
+            Dispatcher.BeginInvoke(vm.ClearDefaultKeyPressed, System.Windows.Threading.DispatcherPriority.Input);
+        }
+    }
+
     private void OnWindowKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Escape && !e.Handled)
         {
             e.Handled = true;
-            ViewModel?.RequestCancel();
+            ViewModel?.RequestCancel(Enums.CloseReason.Escape);
         }
     }
 
@@ -256,7 +327,7 @@ public partial class MessageBoxWindow : Window
     {
         if (ViewModel is { } viewModel)
         {
-            viewModel.RequestCancel();
+            viewModel.RequestCancel(Enums.CloseReason.CloseButton);
             return;
         }
 
@@ -286,11 +357,17 @@ public partial class MessageBoxWindow : Window
     /// <inheritdoc/>
     protected override void OnClosing(CancelEventArgs e)
     {
-        // Alt+F4 and the system menu go through the same dismiss logic as Escape.
+        // Alt+F4, the system menu and Window.Close() go through the same dismiss logic as Escape.
+        // The dismiss runs after this handler returns: closing the window from inside Closing
+        // (by setting DialogResult) is ignored by WPF, which left the dialog open for ever.
         if (!_closeAllowed && ViewModel is { } viewModel)
         {
             e.Cancel = true;
-            viewModel.RequestCancel();
+            if (!_isClosing)
+            {
+                Dispatcher.BeginInvoke(() => viewModel.RequestCancel(Enums.CloseReason.External));
+            }
+
             return;
         }
 
@@ -302,9 +379,21 @@ public partial class MessageBoxWindow : Window
     {
         if (ViewModel is { } viewModel)
         {
+            if (!_isClosing)
+            {
+                // Closed without our consent (Application.Shutdown ignores Cancel): report a dismiss.
+                _isClosing = true;
+                viewModel.MarkClosedExternally();
+                Result = viewModel.Result;
+            }
+
             viewModel.CloseRequested -= OnCloseRequested;
+            viewModel.PropertyChanged -= OnViewModelPropertyChanged;
             viewModel.StopTimeoutTimer();
+            viewModel.Detach();
         }
+
+        PreviewKeyDown -= OnWindowPreviewKeyDown;
 
         DetailedTextScroller.ScrollChanged -= OnDetailedTextScrollChanged;
         PasswordBox.PasswordChanged -= OnPasswordChanged;

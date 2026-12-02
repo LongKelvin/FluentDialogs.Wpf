@@ -390,7 +390,8 @@
                         </Border>
 
                         <!-- Custom content -->
-                        <ContentControl DockPanel.Dock="Bottom" Content="{Binding Content}"
+                        <ContentControl x:Name="ContentHost"
+                                        DockPanel.Dock="Bottom" Content="{Binding Content}"
                                         Margin="0,16,0,0"
                                         Style="{StaticResource FDContentHostStyle}"
                                         Focusable="False"
@@ -458,6 +459,18 @@
                                 <ScaleTransform ScaleX="1"/>
                             </Border.RenderTransform>
                         </Border>
+
+                        <!-- Busy line: shown while a CanCloseAsync guard runs -->
+                        <ProgressBar x:Name="BusyBar"
+                                     Height="3"
+                                     MinHeight="0"
+                                     VerticalAlignment="Top"
+                                     Margin="0,-1,0,0"
+                                     IsIndeterminate="{Binding IsBusy}"
+                                     IsHitTestVisible="False"
+                                     Background="Transparent"
+                                     Style="{StaticResource FDProgressBarStyle}"
+                                     Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisConverter}}"/>
 
                         <Grid Margin="{DynamicResource FDSpacingDialogButtonPanel}">
                             <Grid.ColumnDefinitions>

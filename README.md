@@ -113,6 +113,27 @@ var result = await dialogs.ShowExtendedAsync(new MessageBoxOptions
 // result.WasCancelled is true when the token closed it
 ```
 
+### Keep a dialog open while you save
+
+`CanCloseAsync` runs before the dialog closes, for every button, Enter, Escape, the X button and Alt+F4. Return `false` to keep it open with the user's input intact. While it runs, the buttons are disabled and a progress line shows; Escape cancels its token.
+
+```csharp
+var result = await dialogs.ShowExtendedAsync(new MessageBoxOptions
+{
+    Title = "Edit customer",
+    Content = form,                 // your UserControl
+    ContentWidth = 520,             // the width the form gets; the dialog adds its own chrome
+    Buttons = MessageBoxButtons.OKCancel,
+    CanCloseAsync = async (r, ct) =>
+    {
+        if (r.Result != MessageBoxResult.OK) return true;   // Cancel, Escape, X
+        return await form.SaveAsync(ct);                     // false shows errors and stays open
+    },
+});
+```
+
+A custom button's `Command` is respected too: the button is disabled while `CanExecute` is false, and it never closes the dialog.
+
 ### Progress
 
 ```csharp
@@ -127,6 +148,8 @@ var rows = await dialogs.RunWithProgressAsync(async (progress, ct) =>
     return 1284;
 }, new ProgressOptions { Title = "Exporting report", Message = "Writing rows…", IsIndeterminate = false });
 ```
+
+If the user presses Cancel, the generic overload throws `OperationCanceledException`, so a cancelled run is never mistaken for a real result.
 
 Need more control? `ShowProgressAsync` returns an `IProgressController` with `Report(value, message)`, `SetDetail`, `SetIndeterminate` and `CloseAsync`. Every member is thread-safe.
 
@@ -155,6 +178,8 @@ theme.UseSystemAccentColor();                     // follow the Windows accent, 
 theme.SetToken(ThemeTokenKeys.SurfacePrimary, Colors.White);
 theme.ApplyCustomPreset(new Uri("pack://application:,,,/MyApp;component/Themes/Brand.xaml"), "Brand");
 ```
+
+`theme.IsDarkMode` tells you whether dialogs currently render dark (it resolves `System`), and `PresetChanged` fires when that changes. To have dialogs follow your app's own light/dark switch instead of calling `ApplyPreset`, set `o.FollowApplicationTheme = true`; it reads `Application.ThemeMode` (.NET 9+), WPF-UI's `ApplicationBackgroundColor`, or the main window's background.
 
 Hover and pressed states are derived from your accent the way Fluent does it, and text on the accent picks black or white by contrast. Tokens are layered: **Primitives → Semantics (`FDSem*`) → Brushes (`FDBrush*`)**. Override semantics and every control follows. See the [Theming guide](docs/theming.md).
 
