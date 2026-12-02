@@ -50,7 +50,7 @@ jobs:
 
     steps:
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v5
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
@@ -82,15 +82,16 @@ jobs:
 
           New-Item -ItemType Directory -Path "packages" -Force | Out-Null
 
-          # Download the .nupkg asset from the GitHub Release
+          # Download the .nupkg and .snupkg assets from the GitHub Release
           gh release download $tag `
             --repo "${{ github.repository }}" `
             --pattern "*.nupkg" `
+            --pattern "*.snupkg" `
             --dir "packages"
 
           $found = Get-ChildItem "packages" -Filter "*.nupkg"
           if ($found.Count -eq 0) { throw "No .nupkg found in release $tag" }
-          Write-Host "Downloaded: $($found | ForEach-Object { $_.Name })"
+          Write-Host "Downloaded: $(Get-ChildItem packages | ForEach-Object { $_.Name })"
 
       # ── Get a short-lived API key via Trusted Publishing ──
       - name: NuGet login (OIDC to temporary API key)
