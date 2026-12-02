@@ -57,6 +57,19 @@ public sealed class FluentDialogOptions
     public bool UseSystemAccentColor { get; set; }
 
     /// <summary>
+    /// When true, dialogs, progress windows and toasts match the host application's light/dark theme
+    /// each time one is shown, so the app does not need to call <c>ApplyPreset</c> when it switches theme.
+    /// Defaults to false.
+    /// </summary>
+    /// <remarks>
+    /// The app theme is read from <c>Application.ThemeMode</c> (.NET 9 and later), then from an
+    /// <c>ApplicationBackgroundColor</c> resource (WPF-UI and similar libraries), then from the main
+    /// window's background brush. When none is available the preset is left unchanged.
+    /// Custom presets are never replaced.
+    /// </remarks>
+    public bool FollowApplicationTheme { get; set; }
+
+    /// <summary>
     /// When true, the owner window is dimmed (Fluent "smoke" layer) while a dialog is open.
     /// Can be overridden per dialog with <see cref="MessageBoxOptions.DimOwner"/>. Defaults to true.
     /// </summary>

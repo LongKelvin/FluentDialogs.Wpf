@@ -56,15 +56,27 @@ public class DialogResult
     /// <summary>
     /// Gets a value indicating whether the dialog was closed through
     /// <see cref="MessageBoxOptions.CancellationToken"/> rather than by the user.
+    /// It is <c>false</c> when the user pressed Escape, the close button or a Cancel button;
+    /// use <see cref="CloseReason"/> to tell those apart.
     /// </summary>
     public bool WasCancelled { get; init; }
 
     /// <summary>
-    /// Gets the definition of the button the user clicked, or <c>null</c> when the dialog
-    /// closed another way (close button, Escape, timeout or cancellation). Useful with custom
-    /// buttons that share the same <see cref="MessageBoxResult"/>.
+    /// Gets the definition of the button that produced the result.
     /// </summary>
+    /// <remarks>
+    /// This is the clicked button, or the dismiss button when the user pressed Escape, clicked the
+    /// close (X) button or pressed Alt+F4: the button marked <see cref="MessageBoxButtonDefinition.IsCancel"/>,
+    /// or the only button. It is <c>null</c> after a timeout or cancellation, and on dismiss when no
+    /// button is the cancel button. Useful with custom buttons that share the same <see cref="MessageBoxResult"/>.
+    /// </remarks>
     public MessageBoxButtonDefinition? ClickedButton { get; init; }
+
+    /// <summary>
+    /// Gets why the dialog closed (or, inside <see cref="MessageBoxOptions.CanCloseAsync"/>,
+    /// why it is about to close).
+    /// </summary>
+    public FluentDialogs.Enums.CloseReason CloseReason { get; init; }
 
     /// <summary>
     /// Creates a DialogResult from a simple MessageBoxResult.

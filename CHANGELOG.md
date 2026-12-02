@@ -2,7 +2,25 @@
 
 All notable changes to FluentDialogs.Wpf. The format follows [Keep a Changelog](https://keepachangelog.com/), and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.1.1] — 2026-12-02
+
+### Fixed
+
+- **Custom button commands:** a button whose `Command.CanExecute` is false was still enabled, and clicking it closed the dialog without running the command. The button now follows `CanExecute` and `CanExecuteChanged`, and never closes the dialog while the command can't run.
+- **`Window.Close()` on a dialog did nothing**, so the task never completed. It now dismisses the dialog like Escape (`CloseReason.External`). `Application.Shutdown()` with a dialog open also completes the task.
+- **`ShowAsync` and `ShowExtendedAsync` blocked the caller** on the UI thread until the dialog closed. They now return a pending task at once, so you can show a dialog, start work, then await it.
+- **`RunWithProgressAsync<T>` returned `default(T)` on Cancel.** It now throws `OperationCanceledException`.
+- `DialogResult.ClickedButton` was null after Escape, the X button or Alt+F4. It is now the cancel button (or the only button).
+- A `ComboBox` inside `Content` could look flat. The combo box template now has a fixed chevron column, the Fluent bottom stroke, and supports `IsEditable`.
+
+### Added
+
+- `MessageBoxOptions.CanCloseAsync` and `MessageBoxBuilder.WithCloseGuard`: an async check before the dialog closes. Return `false` to keep it open (for example, to show server validation errors). Buttons are disabled and a progress line shows while it runs.
+- `DialogResult.CloseReason` and the `CloseReason` enum: Button, DefaultKey (Enter), Escape, CloseButton, External, Timeout, Cancellation.
+- `MessageBoxOptions.ContentWidth` and `MessageBoxBuilder.WithContentWidth`: size the dialog by the width its content needs. `Width` remains the outer window size, which includes a 24 px shadow margin on each side. With a debugger attached, clipped content writes a hint to the output window.
+- `IFluentDialogThemeService.IsDarkMode` and `FluentDialogThemeService.IsSystemDarkMode`.
+- `FluentDialogOptions.FollowApplicationTheme`: dialogs, progress windows and toasts match the app's light/dark theme (`Application.ThemeMode`, WPF-UI, or the main window background).
+- With a debugger attached and a non-English UI culture, the first dialog lists the `DialogStrings` still in English in the output window.
 
 ### Demo
 

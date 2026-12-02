@@ -74,10 +74,29 @@ public class MessageBoxOptions
     #region Dialog Sizing and Appearance
 
     /// <summary>
-    /// Gets the preferred width of the dialog in device-independent pixels.
-    /// When not specified, the dialog auto-sizes to fit content within reasonable limits.
+    /// Gets the width of the dialog window in device-independent pixels.
+    /// When not specified, the dialog is 496 px wide.
     /// </summary>
+    /// <remarks>
+    /// This is the outer window size. It includes the transparent shadow margin (24 px on each side),
+    /// so the visible card is 48 px narrower, and the body padding takes another 48 px
+    /// (84 px with an icon). To size the dialog around custom <see cref="Content"/>, use
+    /// <see cref="ContentWidth"/> instead.
+    /// </remarks>
     public double? Width { get; init; }
+
+    /// <summary>
+    /// Gets the width available to <see cref="Content"/> in device-independent pixels.
+    /// The dialog adds its shadow margin, border and body padding to this value to compute its width,
+    /// and raises <see cref="MaxWidth"/> if needed. Overrides <see cref="Width"/>.
+    /// </summary>
+    /// <example>
+    /// <code>
+    /// Content = new CustomerForm { Width = 520 },
+    /// ContentWidth = 520
+    /// </code>
+    /// </example>
+    public double? ContentWidth { get; init; }
 
     /// <summary>
     /// Gets the preferred height of the dialog in device-independent pixels.
@@ -284,6 +303,49 @@ public class MessageBoxOptions
     /// <c>null</c> uses <see cref="FluentDialogOptions.DimOwnerWindow"/>.
     /// </summary>
     public bool? DimOwner { get; init; }
+
+    #endregion
+
+    #region Close guard (v2.1.1)
+
+    /// <summary>
+    /// Gets an async check that runs before the dialog closes. Return <c>true</c> to close,
+    /// or <c>false</c> to keep the dialog open with the user's input intact.
+    /// <c>null</c> (the default) closes immediately.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The guard runs on the UI thread for every user close action: any button (including the cancel
+    /// button), Enter, Escape, the close (X) button, Alt+F4 and <c>Window.Close()</c>.
+    /// <see cref="DialogResult.CloseReason"/> says which, and the result also carries the clicked
+    /// button, input text, selection and checkbox state. A button's <see cref="MessageBoxButtonDefinition.Command"/>
+    /// runs before the guard.
+    /// </para>
+    /// <para>
+    /// It does not run for <see cref="CancellationToken"/> or <see cref="TimeoutSeconds"/>; those close
+    /// immediately and cancel a guard that is running.
+    /// </para>
+    /// <para>
+    /// While the guard runs, the footer buttons are disabled, a progress line shows above the footer and
+    /// further clicks are ignored. Escape or the close button cancels the token passed to the guard; a
+    /// guard that then throws <see cref="OperationCanceledException"/> keeps the dialog open.
+    /// The guard can update <see cref="Content"/>'s view model to show errors.
+    /// </para>
+    /// <para>
+    /// Any other exception closes the dialog and faults the task returned by <c>ShowAsync</c>.
+    /// </para>
+    /// </remarks>
+    /// <example>
+    /// <code>
+    /// CanCloseAsync = async (r, ct) =>
+    /// {
+    ///     if (r.Result != MessageBoxResult.OK) return true;   // Cancel, Escape, X
+    ///     var saved = await form.SaveAsync(ct);
+    ///     return saved;                                        // false keeps the dialog open
+    /// }
+    /// </code>
+    /// </example>
+    public Func<DialogResult, CancellationToken, Task<bool>>? CanCloseAsync { get; init; }
 
     #endregion
 

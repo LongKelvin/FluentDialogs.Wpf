@@ -14,6 +14,9 @@ public sealed class MessageBoxButtonViewModel : INotifyPropertyChanged
 {
     private readonly MessageBoxButtonDefinition _definition;
     private bool _isEnabled = true;
+    private bool _isBusy;
+    private bool _commandCanExecute = true;
+    private bool _detached;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MessageBoxButtonViewModel"/> class.
@@ -25,6 +28,12 @@ public sealed class MessageBoxButtonViewModel : INotifyPropertyChanged
     {
         _definition = definition ?? throw new ArgumentNullException(nameof(definition));
         ClickCommand = clickCommand ?? throw new ArgumentNullException(nameof(clickCommand));
+
+        if (_definition.Command is { } command)
+        {
+            _commandCanExecute = command.CanExecute(_definition.CommandParameter);
+            command.CanExecuteChanged += OnCommandCanExecuteChanged;
+        }
     }
 
     /// <summary>
@@ -64,11 +73,15 @@ public sealed class MessageBoxButtonViewModel : INotifyPropertyChanged
 
     /// <summary>
     /// Gets or sets a value indicating whether the button can be clicked.
-    /// Accept buttons are disabled while a license has not been scrolled to the end.
     /// </summary>
+    /// <remarks>
+    /// The getter also reports <c>false</c> while the button's <see cref="MessageBoxButtonDefinition.Command"/>
+    /// cannot execute, and while a close guard is running. The setter controls only the dialog's own
+    /// state (accept buttons are disabled while a license has not been scrolled to the end).
+    /// </remarks>
     public bool IsEnabled
     {
-        get => _isEnabled;
+        get => _isEnabled && _commandCanExecute && !_isBusy;
         set
         {
             if (_isEnabled != value)
@@ -76,6 +89,76 @@ public sealed class MessageBoxButtonViewModel : INotifyPropertyChanged
                 _isEnabled = value;
                 OnPropertyChanged();
             }
+        }
+    }
+
+    /// <summary>
+    /// Gets a value indicating whether the button's command can execute
+    /// (always <c>true</c> when the button has no command).
+    /// </summary>
+    internal bool CommandCanExecute => _commandCanExecute;
+
+    /// <summary>
+    /// Gets or sets whether a close guard is running, which disables every button.
+    /// </summary>
+    internal bool IsBusy
+    {
+        get => _isBusy;
+        set
+        {
+            if (_isBusy != value)
+            {
+                _isBusy = value;
+                OnPropertyChanged(nameof(IsEnabled));
+            }
+        }
+    }
+
+    /// <summary>
+    /// Re-reads <see cref="ICommand.CanExecute"/> for the button's command.
+    /// </summary>
+    internal void RefreshCanExecute()
+    {
+        if (_detached || _definition.Command is not { } command)
+        {
+            return;
+        }
+
+        var canExecute = command.CanExecute(_definition.CommandParameter);
+        if (_commandCanExecute != canExecute)
+        {
+            _commandCanExecute = canExecute;
+            OnPropertyChanged(nameof(IsEnabled));
+        }
+    }
+
+    /// <summary>
+    /// Stops listening to the command, so a long-lived command does not keep the dialog alive.
+    /// </summary>
+    internal void Detach()
+    {
+        if (_detached)
+        {
+            return;
+        }
+
+        _detached = true;
+        if (_definition.Command is { } command)
+        {
+            command.CanExecuteChanged -= OnCommandCanExecuteChanged;
+        }
+    }
+
+    private void OnCommandCanExecuteChanged(object? sender, EventArgs e)
+    {
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher is null || dispatcher.CheckAccess())
+        {
+            RefreshCanExecute();
+        }
+        else
+        {
+            dispatcher.BeginInvoke(RefreshCanExecute);
         }
     }
 

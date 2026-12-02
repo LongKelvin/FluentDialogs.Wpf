@@ -70,6 +70,8 @@ public sealed class MessageBoxBuilder
     private CancellationToken _cancellationToken;
     private bool? _playSound;
     private bool? _dimOwner;
+    private double? _contentWidth;
+    private Func<DialogResult, CancellationToken, Task<bool>>? _canCloseAsync;
 
     private Action? _onYes;
     private Action? _onNo;
@@ -427,6 +429,30 @@ public sealed class MessageBoxBuilder
     }
 
     /// <summary>
+    /// Sizes the dialog so that its custom content gets the given width.
+    /// See <see cref="MessageBoxOptions.ContentWidth"/>.
+    /// </summary>
+    /// <param name="contentWidth">The width available to the content, in device-independent pixels.</param>
+    /// <returns>The builder for chaining.</returns>
+    public MessageBoxBuilder WithContentWidth(double contentWidth)
+    {
+        _contentWidth = contentWidth;
+        return this;
+    }
+
+    /// <summary>
+    /// Runs an async check before the dialog closes. Return <c>true</c> to close, or <c>false</c> to keep
+    /// it open. See <see cref="MessageBoxOptions.CanCloseAsync"/>.
+    /// </summary>
+    /// <param name="guard">The check. Receives the pending result and a token cancelled by Escape or the close button.</param>
+    /// <returns>The builder for chaining.</returns>
+    public MessageBoxBuilder WithCloseGuard(Func<DialogResult, CancellationToken, Task<bool>> guard)
+    {
+        _canCloseAsync = guard ?? throw new ArgumentNullException(nameof(guard));
+        return this;
+    }
+
+    /// <summary>
     /// Registers a callback for when the user clicks Yes.
     /// </summary>
     /// <param name="action">The action to execute.</param>
@@ -569,7 +595,9 @@ public sealed class MessageBoxBuilder
             ShowCloseButton = _showCloseButton,
             CancellationToken = _cancellationToken,
             PlaySound = _playSound,
-            DimOwner = _dimOwner
+            DimOwner = _dimOwner,
+            ContentWidth = _contentWidth,
+            CanCloseAsync = _canCloseAsync
         };
     }
 }

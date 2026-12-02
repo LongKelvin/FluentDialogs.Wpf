@@ -68,6 +68,18 @@ public sealed class MessageBoxViewModel : INotifyPropertyChanged
     private DispatcherTimer? _copiedTimer;
     private MessageBoxResult _timeoutResult = MessageBoxResult.Cancel;
 
+    private Func<DialogResult, CancellationToken, Task<bool>>? _canCloseAsync;
+    private CancellationTokenSource? _guardCts;
+    private bool _isBusy;
+    private bool _isClosed;
+    private bool _defaultKeyPending;
+
+    /// <summary>
+    /// Horizontal space the dialog adds around its content: the transparent shadow margin (24 + 24)
+    /// and the card border (1 + 1). The body padding is added on top (see <see cref="BodyHorizontalPadding"/>).
+    /// </summary>
+    internal const double ChromeHorizontalSize = 50;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="MessageBoxViewModel"/> class.
     /// </summary>
@@ -252,8 +264,40 @@ public sealed class MessageBoxViewModel : INotifyPropertyChanged
         private set => SetField(ref _result, value);
     }
 
-    /// <summary>Gets the button the user clicked, or <c>null</c> if the dialog closed another way.</summary>
+    /// <summary>
+    /// Gets the button that produced the result: the clicked button, or the dismiss button
+    /// (the cancel button, or the only button) after Escape, the close button or Alt+F4.
+    /// <c>null</c> after a timeout or cancellation.
+    /// </summary>
     public MessageBoxButtonViewModel? ClickedButton { get; private set; }
+
+    /// <summary>Gets why the dialog closed, or <see cref="Enums.CloseReason.None"/> while it is open.</summary>
+    public CloseReason CloseReason { get; private set; }
+
+    /// <summary>
+    /// Gets a value indicating whether a <see cref="MessageBoxOptions.CanCloseAsync"/> guard is running.
+    /// Buttons are disabled and a progress line is shown while it is.
+    /// </summary>
+    public bool IsBusy
+    {
+        get => _isBusy;
+        private set
+        {
+            if (SetField(ref _isBusy, value))
+            {
+                foreach (var button in Buttons)
+                {
+                    button.IsBusy = value;
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gets the exception thrown by the close guard, if any. The dialog closes and
+    /// the service rethrows it to the caller.
+    /// </summary>
+    internal Exception? CloseGuardException { get; private set; }
 
     /// <summary>Gets the command executed when a button is clicked.</summary>
     public ICommand ButtonClickCommand { get; }
@@ -542,6 +586,11 @@ public sealed class MessageBoxViewModel : INotifyPropertyChanged
     /// <summary>Gets a value indicating whether the dialog timed out.</summary>
     public bool TimedOut { get; private set; }
 
+    /// <summary>
+    /// Gets the horizontal body padding: 24 px on the right, and 24 px (60 px with an icon) on the left.
+    /// </summary>
+    internal double BodyHorizontalPadding => (HasIcon && !HasCustomTitleBarColor ? 60 : 24) + 24;
+
     /// <summary>Gets the preferred width of the dialog.</summary>
     public double? DialogWidth
     {
@@ -653,6 +702,18 @@ public sealed class MessageBoxViewModel : INotifyPropertyChanged
         if (options.MaxHeight.HasValue) DialogMaxHeight = options.MaxHeight.Value;
         TitleBarColor = options.TitleBarColor;
 
+        if (options.ContentWidth is double contentWidth && contentWidth > 0)
+        {
+            // ContentWidth is the space the content gets; the window adds its shadow margin,
+            // border and body padding around it.
+            var width = contentWidth + ChromeHorizontalSize + BodyHorizontalPadding;
+            DialogWidth = width;
+            if (width > DialogMaxWidth) DialogMaxWidth = width;
+            if (width < DialogMinWidth) DialogMinWidth = width;
+        }
+
+        _canCloseAsync = options.CanCloseAsync;
+
         if (options.SelectionItems is { Count: > 0 })
         {
             SelectionItems = new ObservableCollection<object>(options.SelectionItems);
@@ -711,15 +772,43 @@ public sealed class MessageBoxViewModel : INotifyPropertyChanged
     }
 
     /// <summary>
-    /// Dismisses the dialog the way the close button and Escape do.
+    /// Dismisses the dialog the way Escape does.
     /// </summary>
     /// <remarks>
     /// Uses the button marked <see cref="MessageBoxButtonDefinition.IsCancel"/> when there is one,
     /// the only button when there is exactly one, and <see cref="MessageBoxResult.Cancel"/> otherwise.
     /// </remarks>
-    public void RequestCancel()
+    public void RequestCancel() => RequestCancel(CloseReason.Escape);
+
+    /// <summary>
+    /// Dismisses the dialog for the given reason.
+    /// </summary>
+    /// <param name="reason">
+    /// Why the dialog is dismissed. <see cref="CloseReason.Escape"/>, <see cref="CloseReason.CloseButton"/>
+    /// and <see cref="CloseReason.External"/> go through <see cref="MessageBoxOptions.CanCloseAsync"/>;
+    /// <see cref="CloseReason.Timeout"/> and <see cref="CloseReason.Cancellation"/> close immediately.
+    /// </param>
+    public void RequestCancel(CloseReason reason)
     {
-        Close(GetDismissResult(), clicked: null);
+        if (_isClosed)
+        {
+            return;
+        }
+
+        if (reason is CloseReason.Timeout or CloseReason.Cancellation)
+        {
+            Close(GetDismissResult(), clicked: null, reason);
+            return;
+        }
+
+        if (IsBusy)
+        {
+            // A second dismiss while the guard runs asks the guard to stop.
+            _guardCts?.Cancel();
+            return;
+        }
+
+        RequestClose(GetDismissResult(), GetDismissButton(), reason);
     }
 
     /// <summary>
@@ -735,6 +824,76 @@ public sealed class MessageBoxViewModel : INotifyPropertyChanged
 
         return Buttons.Count == 1 ? Buttons[0].Result : MessageBoxResult.Cancel;
     }
+
+    /// <summary>
+    /// Builds a result from the dialog's current state. Used for the close guard and the final result.
+    /// </summary>
+    /// <param name="result">The result to report.</param>
+    /// <param name="clicked">The button that produced it, if any.</param>
+    /// <param name="reason">Why the dialog is closing.</param>
+    public DialogResult CreateResult(MessageBoxResult result, MessageBoxButtonViewModel? clicked, CloseReason reason) => new()
+    {
+        Result = result,
+        IsChecked = IsCheckboxChecked,
+        InputText = InputText,
+        SelectedItem = SelectedItem,
+        SelectedIndex = SelectedIndex,
+        DropdownSelectedItem = DropdownSelectedItem,
+        DropdownSelectedIndex = DropdownSelectedIndex,
+        TimedOut = reason == CloseReason.Timeout,
+        WasCancelled = reason == CloseReason.Cancellation,
+        ClickedButton = clicked?.Definition,
+        CloseReason = reason
+    };
+
+    /// <summary>
+    /// Builds the final result after the dialog has closed.
+    /// </summary>
+    public DialogResult CreateResult() => CreateResult(Result, ClickedButton, CloseReason);
+
+    /// <summary>
+    /// Marks the next default-button click as coming from the Enter key.
+    /// The window calls this when Enter is pressed.
+    /// </summary>
+    internal void NotifyDefaultKeyPressed() => _defaultKeyPending = true;
+
+    /// <summary>
+    /// Clears the Enter-key marker set by <see cref="NotifyDefaultKeyPressed"/>.
+    /// </summary>
+    internal void ClearDefaultKeyPressed() => _defaultKeyPending = false;
+
+    /// <summary>
+    /// Records that the window closed without going through <see cref="CloseRequested"/>
+    /// (for example during <c>Application.Shutdown</c>, which cannot be cancelled).
+    /// </summary>
+    internal void MarkClosedExternally()
+    {
+        if (_isClosed)
+        {
+            return;
+        }
+
+        StopTimeoutTimer();
+        _isClosed = true;
+        _guardCts?.Cancel();
+        ClickedButton = GetDismissButton();
+        Result = GetDismissResult();
+        CloseReason = CloseReason.External;
+    }
+
+    /// <summary>
+    /// Stops listening to button commands. Called when the window closes.
+    /// </summary>
+    internal void Detach()
+    {
+        foreach (var button in Buttons)
+        {
+            button.Detach();
+        }
+    }
+
+    private MessageBoxButtonViewModel? GetDismissButton() =>
+        Buttons.FirstOrDefault(b => b.IsCancel) ?? (Buttons.Count == 1 ? Buttons[0] : null);
 
     /// <summary>
     /// Runs input validation and shows the result. Returns <c>true</c> when the input is valid
@@ -785,7 +944,7 @@ public sealed class MessageBoxViewModel : INotifyPropertyChanged
         {
             StopTimeoutTimer();
             TimedOut = true;
-            Close(_timeoutResult, clicked: null);
+            Close(_timeoutResult, clicked: null, CloseReason.Timeout);
         }
     }
 
@@ -857,7 +1016,17 @@ public sealed class MessageBoxViewModel : INotifyPropertyChanged
 
     private void OnButtonClick(MessageBoxButtonViewModel? buttonViewModel)
     {
-        if (buttonViewModel == null || !buttonViewModel.IsEnabled)
+        var fromDefaultKey = _defaultKeyPending;
+        _defaultKeyPending = false;
+
+        if (buttonViewModel == null || _isClosed || IsBusy)
+        {
+            return;
+        }
+
+        // Re-check the command: CanExecuteChanged is not always raised (or not yet processed).
+        buttonViewModel.RefreshCanExecute();
+        if (!buttonViewModel.IsEnabled)
         {
             return;
         }
@@ -878,19 +1047,87 @@ public sealed class MessageBoxViewModel : INotifyPropertyChanged
             }
         }
 
-        if (buttonViewModel.CustomCommand?.CanExecute(buttonViewModel.CustomCommandParameter) == true)
-        {
-            buttonViewModel.CustomCommand.Execute(buttonViewModel.CustomCommandParameter);
-        }
+        buttonViewModel.CustomCommand?.Execute(buttonViewModel.CustomCommandParameter);
 
-        Close(buttonViewModel.Result, buttonViewModel);
+        var reason = fromDefaultKey && buttonViewModel.IsDefault ? CloseReason.DefaultKey : CloseReason.Button;
+        RequestClose(buttonViewModel.Result, buttonViewModel, reason);
     }
 
-    private void Close(MessageBoxResult result, MessageBoxButtonViewModel? clicked)
+    /// <summary>
+    /// Closes the dialog for a user action, running the close guard first when there is one.
+    /// </summary>
+    private void RequestClose(MessageBoxResult result, MessageBoxButtonViewModel? clicked, CloseReason reason)
     {
+        if (_canCloseAsync is null)
+        {
+            Close(result, clicked, reason);
+            return;
+        }
+
+        _ = RunCloseGuardAsync(_canCloseAsync, result, clicked, reason);
+    }
+
+    private async Task RunCloseGuardAsync(
+        Func<DialogResult, CancellationToken, Task<bool>> guard,
+        MessageBoxResult result,
+        MessageBoxButtonViewModel? clicked,
+        CloseReason reason)
+    {
+        using var cts = new CancellationTokenSource();
+        _guardCts = cts;
+        IsBusy = true;
+
+        bool canClose;
+        try
+        {
+            canClose = await guard(CreateResult(result, clicked, reason), cts.Token);
+        }
+        catch (OperationCanceledException) when (cts.IsCancellationRequested)
+        {
+            // The user pressed Escape or the close button while the guard ran: stay open.
+            canClose = false;
+        }
+        catch (Exception ex)
+        {
+            _guardCts = null;
+            IsBusy = false;
+            if (!_isClosed)
+            {
+                CloseGuardException = ex;
+                Close(GetDismissResult(), clicked: null, reason);
+            }
+
+            return;
+        }
+
+        _guardCts = null;
+        IsBusy = false;
+
+        if (_isClosed)
+        {
+            // A timeout or cancellation closed the dialog while the guard ran.
+            return;
+        }
+
+        if (canClose)
+        {
+            Close(result, clicked, reason);
+        }
+    }
+
+    private void Close(MessageBoxResult result, MessageBoxButtonViewModel? clicked, CloseReason reason)
+    {
+        if (_isClosed)
+        {
+            return;
+        }
+
+        _isClosed = true;
         StopTimeoutTimer();
+        _guardCts?.Cancel();
         ClickedButton = clicked;
         Result = result;
+        CloseReason = reason;
         CloseRequested?.Invoke(this, result);
     }
 
